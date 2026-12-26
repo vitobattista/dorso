@@ -302,7 +302,11 @@ const hunt=async(q,more)=>{if(!more)H={q,l:[],p:0,more:false,run:H.run};const me
   const key=b=>b.isbn||plain(b.titolo+' '+(b.editore||'')+' '+(b.anno||'')),by=new Map(H.l.map(b=>[key(b),b])),n0=by.size;
   for(let i=0;i<Math.max(...R.map(l=>l?.length||0));i++)for(const l of R){const b=l?.[i];if(!b)continue;const o=by.get(key(b));if(o){if(o.grezzo&&!b.grezzo){o.titolo=b.titolo;o.autore=b.autore||o.autore;o.grezzo=false}for(const k in b)if(!o[k])o[k]=b[k]}else by.set(key(b),{...b})}
   for(const b of by.values())if(!b.img&&i10(b.isbn||''))b.img=COV[0](b.isbn);
-  H.l=[...by.values()];H.p=p;H.run=0;H.more=H.l.length>n0&&R.some(l=>l?.length>=12);
+  /* con due o più parole: prima i libri che le hanno tutte fra titolo, autore ed editore, dal titolo più vicino */
+  const W=plain(q).split(' ').filter(w=>w.length>2),old=new Set(H.l),neu=[...by.values()].filter(b=>!old.has(b));
+  if(W.length>1){const rank=b=>{const t=plain(b.titolo),a=t+' '+plain((b.autore||'')+' '+(b.editore||''));return W.every(w=>a.includes(w))?t.split(' ').filter(w=>w.length>2&&!W.includes(w)).length+(b.img?0:.4)+(b.isbn?0:.3):99};
+    neu.forEach((b,i)=>{b._r=rank(b)+i/1000});neu.sort((x,y)=>x._r-y._r);neu.forEach(b=>delete b._r)}
+  H.l=[...H.l,...neu];H.p=p;H.run=0;H.more=H.l.length>n0&&R.some(l=>l?.length>=12);
   if(S.v!=='scansiona')return;const h=$('#hits');if(h)h.innerHTML=hits();msg(viaKo&&!R[0]&&!R[1]?'I cataloghi italiani non rispondono adesso: riprova fra un minuto.':'')};
 const pickHit=async(n,t)=>{const b=H.l[n];if(!b||busy)return;t.classList.add('load');
   if(b.isbn)await found(b.isbn,b);else editor(clean({...b,id:'',data_acquisto:today()}),true,'<p class="mut">Edizione senza ISBN nel catalogo: controlla i dati prima di aggiungere.</p>');
