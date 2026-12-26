@@ -206,7 +206,7 @@ const found=async(code,seed={})=>{const i=isbnOk(code);if(!i){msg('Questo codice
   if(/^977/.test(i)){msg('');editor(clean({isbn:i,data_acquisto:today()}),true,'<p class="mut">È il codice di una rivista: inserisci testata e numero.</p>');return}
   if(!/^97[89]/.test(i)){msg('Codice letto, ma è di un prodotto e non di un libro. Gli ISBN iniziano con 978 o 979.');return}
   if(!web&&!sample){stopCam();return editor(clean({isbn:i,data_acquisto:today()}),true,'<p class="mut">Codice letto. Qui la ricerca automatica non è disponibile: completa tu i dati.</p>')}
-  busy=1;msg(wait(`Cerco i dati di ${i}…`));let L;try{L=await lookup({isbn:i})}finally{busy=0}
+  busy=1;msg(wait(`Cerco i dati di ${i}…`));let L;try{L=await lookup({isbn:i,solo:!!seed.titolo})}finally{busy=0}
   msg('');stopCam();const base={...seed,...Object.fromEntries(Object.entries(L.o).filter(([,v])=>v)),isbn:i,data_acquisto:today()};if(!L.c.length&&seed.img)L.c=[{img:seed.img,full:seed.img,isbn:i}];if(!L.o.titolo&&seed.titolo)L.info='<p class="mut">Ho solo i dati essenziali: controlla e completa.</p>';
   choose(L.c,'Quale edizione hai?',async k=>editor(clean({...base,...(k?await take(k,!k.isbn||k.isbn===i):{})}),true,L.info+(k?covNote(k):'')))};
 const wait=t=>`<span style="display:flex;gap:10px;align-items:center;justify-content:center"><span class="spin"></span>${t}</span>`;
@@ -284,9 +284,10 @@ const fromWeb=async q=>{const none={o:{},c:[]};viaKo=0;
   const O=(ol||none).o,src=[sb,O,sh].filter(x=>x?.titolo),pick=k=>src.map(x=>x[k]).find(Boolean)||'';
   const o={titolo:pick('titolo'),autore:pick('autore'),editore:O.editore||sh?.editore||sb?.editore||'',anno:sh?.anno||pick('anno'),pagine:pick('pagine')||sh?.pagine||'',altezza_cm:pick('altezza_cm'),lingua:pick('lingua'),categoria_origine:'auto'};
   o.categoria=sb?.categoria||auto({isbn:'',titolo:o.titolo+' '+(sb?.soggetti||''),editore:o.editore})||sh?.categoria||O.categoria||'';
-  const T=o.titolo||q.titolo||'',ot=T?await wait0(others(T,o.autore||q.autore,q.isbn),12000)||[]:[];
+  const T=o.titolo||q.titolo||'',ot=T&&!q.solo?await wait0(others(T,o.autore||q.autore,q.isbn),12000)||[]:[];
   let c=cu?[{...o,formato:sh?.formato||'',isbn:q.isbn,img:cu,full:cu,same:true}]:[];
   c=await uniq([...c,...(ol||none).c.map(k=>({...k,same:!!q.isbn&&k.isbn===q.isbn})),...ot].slice(0,24));
+  if(q.solo)c=c.filter(k=>k.same);
   const from=[sb&&'SBN',O.titolo&&'Open Library',sh&&'Hoepli'].filter(Boolean).join(', ');
   return{o,c,err:!ol&&!sb&&!sh&&!c.length,info:o.titolo?`<p class="mut sm" style="text-align:center">Dati da ${from}: controllali prima di aggiungere.</p>`:`<p class="mut">${viaKo?'Codice letto, ma i cataloghi italiani non sono raggiungibili adesso: riprova fra un minuto.':'Codice letto, ma nessun catalogo conosce questo ISBN.'}${cu?' La copertina viene da una libreria online e potrebbe non essere quella giusta.':''} <a href="https://www.google.com/search?q=${E(q.isbn||T)}" target="_blank" rel="noopener" style="color:inherit">Cercalo su Google</a> e completa i dati.</p>`}};
 /* ricerca libera per titolo, autore o editore */
