@@ -48,13 +48,12 @@ box-shadow:inset 0 0 0 .5px light-dark(#00000024,#ffffff1f)}
 .book.on{border-radius:2px 4px 4px 2px;margin-inline:5px;box-shadow:0 6px 18px #00000038}
 .big .shelf{gap:8px}
 .sp,.cv{position:absolute;inset:0;transition:opacity .25s}
-.sp{width:calc(var(--w)*var(--k));display:flex;align-items:center;justify-content:space-between;gap:calc(.7*var(--k));writing-mode:vertical-rl;padding:calc(1.1*var(--k)) 0 calc(.8*var(--k));background:var(--b);z-index:1;text-align:left}
-.sp::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0002,#fff2 18%,#0000 45%,#0000 75%,#0002)}
-.sp b,.sp i{position:relative;z-index:1}
-.sp b{font-size:calc(var(--f)*var(--k));line-height:1.02;flex:0 1 auto;min-height:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:inherit;letter-spacing:-.01em}
-.sp.two b{white-space:normal;max-width:92%}
-.sp i{font-style:normal;font-size:calc(.96*var(--k));flex:none;max-height:42%;overflow:hidden;white-space:nowrap;opacity:.92;font-family:-apple-system,Inter,sans-serif;font-weight:500}
-.it b,.it i{transform:rotate(180deg)}.it{flex-direction:row-reverse}
+.sp{width:calc(var(--w)*var(--k));display:flex;align-items:center;justify-content:flex-end;writing-mode:vertical-rl;padding:calc(1*var(--k)) 0;background:var(--b);z-index:1;font-family:-apple-system,"SF Pro Text",Inter,system-ui,sans-serif;font-weight:600}
+.sp::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 .5px light-dark(#0000002e,#ffffff2e)}
+/* un solo colore e solo il titolo, appoggiato in basso: sale sui libri italiani, scende sugli altri */
+.sp b{font-size:calc(var(--f)*var(--k));line-height:1.08;min-height:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:inherit;letter-spacing:-.01em;text-align:end}
+.sp.two b{white-space:normal;max-width:94%;text-wrap:balance}
+.sp.it b{transform:rotate(180deg);text-align:start}
 .on .sp,.big .sp{opacity:0}
 .cv{opacity:0;width:calc(var(--cm)*.69*var(--k));text-align:left;container-type:size}
 .on .cv,.big .cv,.solo .cv{opacity:1}
@@ -69,13 +68,6 @@ box-shadow:inset 0 0 0 .5px light-dark(#00000024,#ffffff1f)}
 .f2{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700}
 .f3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600}
 .f4{font-family:"Archivo Black",Arial,sans-serif;font-weight:400}
-/* dorsi: la fascia sta sempre dal lato dell'autore (in alto sui libri italiani, in basso sugli altri) */
-.sp{--d:0deg}.sp.it{--d:180deg}
-.t1 .sp{background:linear-gradient(var(--d),var(--a) calc(var(--bd)*var(--k)),var(--b) 0)}.t1 .sp i{color:var(--ai)}
-.t2 .sp{background:linear-gradient(var(--a) 4%,var(--b) 4%,var(--b) 96%,var(--a) 96%);padding-top:calc(1.9*var(--k));padding-bottom:calc(1.9*var(--k))}
-.t3 .sp{background:linear-gradient(var(--d),#0000 0 calc(var(--bd)*var(--k)),var(--i) 0 calc(var(--bd)*var(--k) + 1px),#0000 0 calc(var(--bd)*var(--k) + 4px),var(--i) 0 calc(var(--bd)*var(--k) + 5px),#0000 0),var(--b)}
-.t4 .sp{background:repeating-linear-gradient(135deg,var(--b) 0 calc(1.1*var(--k)),color-mix(in srgb,var(--b) 88%,var(--a)) 0 calc(2.2*var(--k)))}
-.t5 .sp{background:linear-gradient(90deg,var(--a) 12%,var(--b) 12%);padding-left:12%}
 
 /* scheda libro */
 .hero{display:none;justify-items:center;padding:6px 0 4px;--k:9px}
@@ -114,6 +106,13 @@ textarea{width:100%;border:0;border-radius:20px;background:var(--grp);padding:14
 .scroll{overflow-x:auto;border-radius:20px;background:var(--grp)}
 table{border-collapse:collapse;font-size:14px;white-space:nowrap}th,td{padding:10px 14px;text-align:left;border-bottom:.5px solid var(--line);max-width:240px;overflow:hidden;text-overflow:ellipsis}th{color:var(--mut);font-weight:600}
 .note{background:var(--grp);border-radius:20px;padding:14px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}.note p{flex:1 1 200px;font-size:15px}
+
+/* accesso */
+.fuori #tabs,.fuori #side{display:none}.fuori #app{grid-template-columns:minmax(0,1fr)!important}
+.login{max-width:400px;margin:auto;padding:max(9vh,40px) 20px 40px;display:grid;gap:14px;justify-items:center;text-align:center}
+.login h1{font-size:34px}.login form,.login details{width:100%}.login form{display:grid;gap:12px;margin-top:10px}.login .frm{text-align:left}
+.login .frm input{min-height:34px;font-size:17px}#lErr{color:var(--red);font-size:15px;min-height:1.4em}
+.login details{text-align:left;font-size:15px}.login summary{min-height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-weight:600}.login details p{margin-bottom:10px;color:var(--mut)}.login a{color:var(--ink)}
 
 /* barra */
 #tabs{position:fixed;z-index:20;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom,0px));max-width:430px;margin:auto;border-radius:99px;padding:4px;display:grid;grid-template-columns:repeat(5,1fr)}

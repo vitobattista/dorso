@@ -3,6 +3,8 @@
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const COL=['isbn','titolo','autore','editore','anno','pagine','categoria','categoria_origine','stato','voto','data_acquisto','prezzo','posizione','lingua','altezza_cm','colore','note','copertina'];
+/* nel file ci sono anche id e modificato: servono a sincronizzare i dispositivi */
+const FILECOL=[...COL,'id','modificato'];
 const LAB={isbn:'ISBN',titolo:'Titolo',autore:'Autore',editore:'Editore',anno:'Anno',pagine:'Pagine',categoria:'Categoria',stato:'Stato',voto:'Voto',data_acquisto:'Acquistato il',prezzo:'Prezzo €',posizione:'Posizione',lingua:'Lingua',altezza_cm:'Altezza cm',colore:'Colore del dorso',note:'Note'};
 const ST={da_leggere:'Da leggere',in_lettura:'In lettura',letto:'Letti'},ST1={da_leggere:'Da leggere',in_lettura:'In lettura',letto:'Letto'};
 const BASE=['Grafica','Tipografia','Design','Branding','Colore','Fotografia','Architettura','Arte','Illustrazione','Fumetti','Narrativa','Poesia','Saggistica','Storia','Scienza','Informatica','Didattica','Cucina','Viaggi','Ragazzi','Riviste'];
@@ -39,7 +41,7 @@ const parse=t=>{t=t.replace(/^\ufeff/,'');const h=t.split(/\r?\n/)[0],sep=[',','
     else if(c==='\n'){r.push(f.replace(/\r$/,''));R.push(r);r=[];f=''}else f+=c}
   if(f||r.length){r.push(f.replace(/\r$/,''));R.push(r)}
   return R.filter(r=>r.some(x=>x.trim()))};
-const ALIAS={isbn:['isbn','isbn13','eanisbn13','ean','isbn10','upcisbn10','barcode'],titolo:['titolo','title'],autore:['autore','autori','author','authors','creators'],editore:['editore','publisher'],anno:['anno','yearpublished','year','publishdate','publicationdate','datapubblicazione'],pagine:['pagine','pages','numberofpages','length','pagecount'],categoria:['categoria','category','genre','genere','collection','tags','bookshelves'],categoria_origine:['categoriaorigine'],stato:['stato','status','exclusiveshelf','readstatus'],voto:['voto','rating','myrating'],data_acquisto:['dataacquisto','purchasedate','dateadded','added'],prezzo:['prezzo','price'],posizione:['posizione','location','callnumber'],lingua:['lingua','language'],altezza_cm:['altezzacm','altezza','height'],colore:['colore','color'],note:['note','notes','privatenotes'],copertina:['copertina']};
+const ALIAS={isbn:['isbn','isbn13','eanisbn13','ean','isbn10','upcisbn10','barcode'],titolo:['titolo','title'],autore:['autore','autori','author','authors','creators'],editore:['editore','publisher'],anno:['anno','yearpublished','year','publishdate','publicationdate','datapubblicazione'],pagine:['pagine','pages','numberofpages','length','pagecount'],categoria:['categoria','category','genre','genere','collection','tags','bookshelves'],categoria_origine:['categoriaorigine'],stato:['stato','status','exclusiveshelf','readstatus'],voto:['voto','rating','myrating'],data_acquisto:['dataacquisto','purchasedate','dateadded','added'],prezzo:['prezzo','price'],posizione:['posizione','location','callnumber'],lingua:['lingua','language'],altezza_cm:['altezzacm','altezza','height'],colore:['colore','color'],note:['note','notes','privatenotes'],copertina:['copertina'],id:['id'],modificato:['modificato']};
 const normSt=s=>{s=String(s||'').toLowerCase().replace(/[^a-z]/g,'');return /^(inlettura|currentlyreading|reading|inprogress|incorso)$/.test(s)?'in_lettura':/^(letto|letti|read|completed|finito)$/.test(s)?'letto':'da_leggere'};
 const hex=c=>/^#[0-9a-f]{6}$/i.test(c)?c.toLowerCase():'';
 const PAL=['#e8472b','#f4f1ea','#1d5fa8','#ffd23a','#111111','#1b8a55','#f2f2f2','#c92f64','#5bb7d6','#7a3fa0','#f28a1c','#23406b','#e9e4d8','#b3121d','#8a8f94','#19474a'];
@@ -52,16 +54,17 @@ const clean=o=>{const b={};for(const k of COL)b[k]=String(o[k]??'').trim().slice
   if(!b.categoria){b.categoria=auto(b);b.categoria_origine='auto'}else if(!b.categoria_origine)b.categoria_origine='manuale';
   b.colore=hex(b.colore)||PAL[hash(b.titolo+b.autore)%PAL.length];
   if(!/^([\w-]*|https:\/\/[\w.-]+\/[^\s"'<>]*)$/.test(b.copertina))b.copertina='';
-  b.id=/^[\w-]{1,80}$/.test(o.id||'')?o.id:uid();if(o.esempio)b.esempio=true;return b};
+  b.id=/^[\w-]{1,80}$/.test(o.id||'')?o.id:uid();b.modificato=/^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(o.modificato||'')?o.modificato:'';if(o.esempio)b.esempio=true;return b};
 const auto=b=>{if(/^977/.test(b.isbn))return'Riviste';const s=(b.titolo+' '+b.editore).toLowerCase();return(RULES.find(r=>r[1].test(s))||[''])[0]};
+const senzaId=new WeakSet(); // righe scritte a mano nel file, ancora senza id
 const fromCsv=t=>{const R=parse(t);if(R.length<2)return[];const H=R[0].map(h=>h.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g,''));
-  const ix={};for(const k of COL){for(const a of ALIAS[k]){const i=H.indexOf(a);if(i>=0){(ix[k]??=[]).push(i)}}}
+  const ix={};for(const k of FILECOL){for(const a of ALIAS[k]){const i=H.indexOf(a);if(i>=0){(ix[k]??=[]).push(i)}}}
   if(!ix.titolo&&!ix.isbn)return null;
   return R.slice(1).map(r=>{const o={};for(const k in ix)o[k]=ix[k].map(i=>r[i]).find(x=>x&&x.trim())||'';
     if(H.includes('bookshelves')||H.includes('tags'))o.categoria=(o.categoria||'').split(/[,;]/)[0].replace(/^(to-read|read|currently-reading)$/,'');
-    if(!o.titolo&&o.isbn)o.titolo='ISBN '+o.isbn;return o}).filter(o=>o.titolo).map(clean)};
+    if(!o.titolo&&o.isbn)o.titolo='ISBN '+o.isbn;return o}).filter(o=>o.titolo).map(o=>{const b=clean(o);if(b.id!==o.id)senzaId.add(b);return b})};
 const Q=v=>/[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;
-const toCsv=l=>[COL.join(','),...l.map(b=>COL.map(k=>Q(String(b[k]??''))).join(','))].join('\r\n')+'\r\n';
+const toCsv=l=>[FILECOL.join(','),...l.map(b=>FILECOL.map(k=>Q(String(b[k]??''))).join(','))].join('\r\n')+'\r\n';
 
 /* ---------- salvataggio ---------- */
 const chain=new Map();
@@ -69,8 +72,8 @@ const strip=b=>{const o={};for(const k in b)if(b[k]!==undefined)o[k]=b[k];return
 const write=(id,fn)=>{const p=(chain.get(id)||Promise.resolve()).then(fn).catch(async e=>{if(e?.code==='rate_limited'||/rate|limit/i.test(e?.message||'')){await new Promise(r=>setTimeout(r,3000));return fn()}throw e});
   chain.set(id,p.catch(()=>{}));p.catch(()=>toast('Non sono riuscito a salvare. Controlla la connessione e riprova.'));return p};
 const memSave=()=>{if(mem)try{localStorage.dorso_libri=JSON.stringify(all().map(strip))}catch{}};
-const put=b=>{books.set(b.id,b);memSave();return db?write(b.id,()=>db.doc('libri/'+b.id).set(strip(b))):Promise.resolve()};
-const drop=id=>{books.delete(id);memSave();return db?write(id,()=>db.doc('libri/'+id).delete()):Promise.resolve()};
+const put=b=>{if(web)b.modificato=new Date().toISOString();books.set(b.id,b);memSave();queue();return db?write(b.id,()=>db.doc('libri/'+b.id).set(strip(b))):Promise.resolve()};
+const drop=id=>{books.delete(id);memSave();queue();return db?write(id,()=>db.doc('libri/'+id).delete()):Promise.resolve()};
 const many=async(list,fn,label)=>{let i=0,ko=0;const n=list.length;await Promise.all([1,2,3,4].map(async()=>{while(i<n){const x=list[i++];if(i%10===0)toast(`${label} ${i} di ${n}`);try{await fn(x)}catch{ko++}}}));return ko};
 
 /* ---------- aspetto dei libri ---------- */
@@ -79,9 +82,10 @@ const ACC=['#ff4b2b','#ffd400','#1557d6','#111111','#ffffff','#17a05d','#ff8fb8'
 const look=b=>{const h=hash(b.titolo+b.autore),L=lum(b.colore),i=L>.3?'#101010':'#ffffff';
   const A=ACC.filter(a=>Math.abs(lum(a)-L)>.18&&a!==i),a=A[h%A.length]||'#ffd400';
   const cm=+b.altezza_cm||(HGT[b.categoria]||20.5)+(h%5-2)*.35,w=Math.max(2.5,Math.min(6.4,1.3+(+b.pagine||220)*.0066));
-  const t=b.titolo.split(/[:.]\s/)[0],n=t.length,cw=[.6,.5,.43,.57,.68][h%5],bd=1.6+sur(b.autore).length*.53,word=Math.max(...t.split(/\s+/).map(x=>x.length)),av=cm-bd-((h>>>8)%6===2?3:1.6);let f=Math.min(w*.54,av/(n*cw)),two=false;
-  if(f<1.3&&w>=2.5&&/\s/.test(t)){two=true;f=Math.min(w*.38,av/(n*cw*.64),av/(word*cw))}
-  return{h,i,a,cm,bd,w,t,two,f:Math.max(two?.98:1.15,Math.min(f,2.300)),tf:Math.min(17,Math.max(8,Math.min(118/word,60/Math.sqrt(n))))}};
+  /* dorso: solo il titolo, sempre in SF; una riga se ci sta, altrimenti due */
+  const t=b.titolo.split(/[:.]\s/)[0],n=t.length,word=Math.max(...t.split(/\s+/).map(x=>x.length)),av=cm-2,cw=.57;let f=Math.min(w*.5,1.75,av/(n*cw)),two=false;
+  if(f<1.35&&/\s/.test(t)){const g=Math.min(w*.37,1.6,av/(n*cw*.62),av/(word*cw));if(g>f){two=true;f=g}}
+  return{h,i,a,cm,w,t,two,f:Math.max(1.05,f),tf:Math.min(17,Math.max(8,Math.min(118/word,60/Math.sqrt(n))))}};
 const sur=a=>{const p=(a||'').split(/\s*[&;]\s*/)[0].trim();if(p.includes(','))return p.split(',')[0];const w=p.split(' ');return/^(de|di|da|le|la|van|von|del|della)$/i.test(w.at(-2)||'')?w.slice(-2).join(' '):w.at(-1)};
 const art=(l,b)=>{const{h,a,i}=l,v=(h>>>5)%8,p=k=>(h>>>k)%10;const o=x=>`<svg viewBox="0 0 100 145" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${x}</svg>`;
   if(v===0)return o(`<circle cx="${40+p(3)*3}" cy="92" r="34" fill="${a}"/><circle cx="${62-p(4)*2}" cy="92" r="17" fill="${b.colore}"/>`);
@@ -92,12 +96,12 @@ const art=(l,b)=>{const{h,a,i}=l,v=(h>>>5)%8,p=k=>(h>>>k)%10;const o=x=>`<svg vi
   if(v===5)return o([32,25,18,11,4].map((r,n)=>`<circle cx="50" cy="90" r="${r}" fill="${n%2?b.colore:n===2?i:a}"/>`).join(''));
   if(v===6)return o(`<rect x="50" y="50" width="50" height="76" fill="${a}"/><rect x="${20+p(4)}" y="${66+p(3)}" width="44" height="44" fill="${i}"/>`);
   return o([0,1,2,3].map(n=>`<path d="M-5 ${72+n*14}c25-${18+p(3)} 45 ${18+p(5)} 110-4" fill="none" stroke="${n===p(2)%4?i:a}" stroke-width="6"/>`).join(''))};
-const css=(b,l)=>`--cm:${l.cm};--w:${l.w.toFixed(2)};--bd:${l.bd.toFixed(1)};--b:${b.colore};--i:${l.i};--a:${l.a};--ai:${lum(l.a)>.3?'#101010':'#ffffff'};--f:${l.f.toFixed(2)};--tf:${l.tf.toFixed(1)}cqw`;
+const css=(b,l)=>`--cm:${l.cm};--w:${l.w.toFixed(2)};--b:${b.colore};--i:${l.i};--f:${l.f.toFixed(2)};--tf:${l.tf.toFixed(1)}cqw`;
 const broken=new Set(),face=(l,b)=>`${art(l,b)}<b lang="${E(b.lingua||'it')}">${E(l.t)}</b><i>${E(b.autore)}</i>`;
 const cover=(b,l=look(b))=>`<span class="cv f${l.h%5}">${b._foto?`<img alt="" src="${b._foto}">`:b.copertina&&!broken.has(b.copertina)?`<img alt="" data-cov="${E(b.copertina)}" data-t="${E(b.id)}" src="${/^https/.test(b.copertina)?'':'/_blob/'}${E(b.copertina)}">`:face(l,b)}</span>`;
-const spine=(b,big)=>{const l=look(b),on=S.sel===b.id;return`<button class="book t${(l.h>>>8)%6} ${on?'on':''}" data-b="${b.id}" style="${css(b,l)}" aria-label="${E(b.titolo)}, ${E(b.autore)}" title="${E(b.titolo)}"><span class="sp f${l.h%5} ${b.lingua==='it'?'it':''} ${l.two?'two':''}"><b>${E(l.t)}</b><i>${E(sur(b.autore))}</i></span>${big||on?cover(b,l):''}</button>`};
+const spine=(b,big)=>{const l=look(b),on=S.sel===b.id;return`<button class="book ${on?'on':''}" data-b="${b.id}" style="${css(b,l)}" aria-label="${E(b.titolo)}, ${E(b.autore)}" title="${E(b.titolo)}"><span class="sp ${b.lingua==='it'?'it':''} ${l.two?'two':''}"><b>${E(l.t)}</b></span>${big||on?cover(b,l):''}</button>`};
 const solo=b=>{const l=look(b);return`<span class="solo" style="${css(b,l)}">${cover(b,l)}</span>`};
-const dorso=b=>{const l=look(b);return`<span class="book t${(l.h>>>8)%6}" style="${css(b,l)}"><span class="sp f${l.h%5} ${b.lingua==='it'?'it':''} ${l.two?'two':''}"><b>${E(l.t)}</b><i>${E(sur(b.autore))}</i></span></span>`};
+const dorso=b=>{const l=look(b);return`<span class="book" style="${css(b,l)}"><span class="sp ${b.lingua==='it'?'it':''} ${l.two?'two':''}"><b>${E(l.t)}</b></span></span>`};
 
 /* ---------- ordinamento ---------- */
 const hsl=h=>{const[r,g,b]=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255),M=Math.max(r,g,b),m=Math.min(r,g,b),d=M-m,l=(M+m)/2,s=d?d/(1-Math.abs(2*l-1)):0;let u=0;if(d)u=M===r?((g-b)/d+6)%6:M===g?(b-r)/d+2:(r-g)/d+4;return[u*60,s,l]};
@@ -144,12 +148,12 @@ scansiona(){return`<div class="page"><h1 class="big-t">Aggiungi un libro</h1>
   <button class="btn" data-a="manual">Compila a mano</button>`}
   <div id="sess">${sess()}</div></div>`},
 cerca(){return`<div class="page"><h1 class="big-t">Cerca</h1><label class="field">${ic('search')}<input id="q" type="search" placeholder="Titolo, autore, ISBN, posizione" aria-label="Cerca" value="${E(S.q)}"></label><div id="res">${res()}</div></div>`},
-csv(){const l=all().sort(SORT.acquisto[1]),v=l.slice(0,60),T=['titolo','autore','editore','anno','categoria','stato','data_acquisto','isbn'];return`<div class="page" style="max-width:none"><h1 class="big-t">libreria.csv</h1><p class="mut">${l.length} righe, ${COL.length} colonne. Ogni libro aggiunto o modificato è una riga di questo file.</p>
+csv(){const l=all().sort(SORT.acquisto[1]),v=l.slice(0,60),T=['titolo','autore','editore','anno','categoria','stato','data_acquisto','isbn'];return`<div class="page" style="max-width:none"><h1 class="big-t">libreria.csv</h1><p class="mut">${l.length} ${l.length===1?'libro':'libri'}, uno per riga. ${SY.token?`Il file è nella cartella Dorso del tuo Google Drive${/^https:\/\/drive\.google\.com\//.test(SY.file)?`: <a href="${E(SY.file)}" target="_blank" rel="noopener" style="color:inherit">aprilo</a>`:''}.`:''}</p>${SY.token?`<div id="sync">${syncBox()}</div>`:''}
   <div class="row" style="max-width:640px"><button class="btn p" data-a="export">Esporta CSV</button><button class="btn" data-a="import">Importa CSV</button><button class="btn" data-a="copy">Copia</button></div>${demo()}
   <div class="scroll" tabindex="0" aria-label="Anteprima del file"><table><thead><tr>${T.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${v.map(b=>`<tr>${T.map(c=>`<td>${E(b[c])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
   <p class="mut sm">${l.length>60?'Anteprima delle prime 60 righe. ':''}L'importazione riconosce anche le esportazioni di Libib e Goodreads. I libri già presenti vengono aggiornati, non duplicati.</p><claude-share></claude-share></div>`}};
 const sortBar=()=>`<label class="note" style="padding:4px 18px;min-height:50px;flex-wrap:nowrap;border-radius:99px;max-width:340px;width:100%"><span class="mut">Ordina per</span><select id="sort" style="flex:1;font-weight:600;min-height:42px">${Object.entries(SORT).map(([k,v])=>`<option value="${k}" ${S.sort===k?'selected':''}>${v[0]}</option>`).join('')}</select></label>`;
-const demo=()=>all().some(b=>b.esempio)?`<div class="note"><p>Stai vedendo una libreria di esempio, con dati indicativi.</p><button class="btn" data-a="wipe">Togli gli esempi</button></div>`:mem?`<p class="mut sm">Modalità locale: i dati restano in questo browser.</p>`:'';
+const demo=()=>all().some(b=>b.esempio)?`<div class="note"><p>Stai vedendo una libreria di esempio, con dati indicativi.</p><button class="btn" data-a="wipe">Togli gli esempi</button></div>`:mem&&!SY.token?`<p class="mut sm">Modalità locale: i dati restano in questo browser.</p>`:'';
 const res=()=>{const q=S.q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();if(!q)return`<p class="mut">Scrivi per cercare fra ${books.size} libri.</p>`;
   const go=`<button class="btn" style="margin-top:14px;width:100%" data-hunt>${ic('plus')}Cerca “${E(S.q.trim())}” nei cataloghi</button>`,w=q.split(/\s+/),l=all().filter(b=>{const t=COL.map(k=>b[k]).join(' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');return w.every(x=>t.includes(x))}).sort(SORT.titolo[1]);
   return l.length?`<p class="mut sm" style="padding-bottom:10px">${l.length} ${l.length===1?'risultato':'risultati'}</p><div class="lst">${l.map(row).join('')}</div>${go}`:`<p>Nessun libro della tua libreria corrisponde a “${E(S.q)}”.</p>${go}`};
@@ -164,7 +168,7 @@ const detail=b=>`<section class="det" data-id="${b.id}">${$('#sh')?'':`<div clas
 const copts=c=>{const s=[...new Set([...BASE,...cats().map(x=>x[0])])].filter(x=>x!==NOCAT).sort((a,b)=>a.localeCompare(b,'it'));if(c&&!s.includes(c))s.push(c);return`<option value="">${NOCAT}</option>${s.map(x=>`<option ${x===c?'selected':''}>${E(x)}</option>`).join('')}<option value="+">Nuova categoria…</option>`};
 
 let shown='';
-const render=()=>{if(!ready)return;const pos=$$('.shelf').map(e=>e.scrollLeft),top=$('#main').scrollTop,k=S.v+S.cat+S.mode+S.sort;
+const render=()=>{if(!ready)return;SY.redo=false;const pos=$$('.shelf').map(e=>e.scrollLeft),top=$('#main').scrollTop,k=S.v+S.cat+S.mode+S.sort;
   if(S.v!=='scansiona')stopCam();chrome();$('#main').innerHTML=V[S.v]();
   if(k===shown){$$('.shelf').forEach((e,i)=>e.scrollLeft=pos[i]||0);$('#main').scrollTop=top}else $('#main').scrollTop=0;
   shown=k;placeDetail()};
@@ -247,7 +251,8 @@ const VIA='https://r.jina.ai/',SBN='https://opac.sbn.it/opacmobilegw/';
 const wait0=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(r,ms,null))]).catch(()=>null);
 let viaKo=0;
 const via=u=>fetch(VIA+u).catch(e=>{viaKo++;throw e}).then(async r=>{if(!r.ok){viaKo++;throw Error('ponte '+r.status)}const t=await r.text(),i=t.indexOf('Markdown Content:');return i<0?t:t.slice(i+17).trim()});
-const viaJson=async u=>JSON.parse(await via(u));
+/* con l'accesso fatto, SBN passa dal ponte personale; r.jina.ai resta di riserva */
+const viaJson=async u=>{if(SY.token)try{return JSON.parse(await ponte('leggi',u.replace(/%255C/g,'%5C')))}catch{}return JSON.parse(await via(u))};
 const flip=a=>{const p=a.replace(/<.*?>/g,'').split(',').map(x=>x.trim());return p.length>1&&p[1]?p[1]+' '+p[0]:p[0]};
 const plain=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const sbnRec=x=>{const[t,resp='']=x.titolo.replace(/[*\u0080-\u009f]/g,'').split(/ \/ ?/),pu=(x.pubblicazione||'').split(' ; ').pop(),e=/:\s*([^:]+?)\s*,/.exec(pu);
@@ -313,7 +318,7 @@ const pickHit=async(n,t)=>{const b=H.l[n];if(!b||busy)return;t.classList.add('lo
   if(b.isbn)await found(b.isbn,b);else editor(clean({...b,id:'',data_acquisto:today()}),true,'<p class="mut">Edizione senza ISBN nel catalogo: controlla i dati prima di aggiungere.</p>');
   t.classList.remove('load')};
 const lookup=async q=>{try{return await(web?fromWeb(q):fromClaude(q))}catch(e){return{o:{},c:[],err:true,info:`<p class="mut">${e?.code==='rate_limited'?'Troppe ricerche ravvicinate: riprova fra poco o completa a mano.':'La ricerca non è disponibile adesso. Completa tu i dati.'}</p>`}}};
-const tint=async u=>{try{const b=await(await fetch(u)).blob(),i=await pic(new File([b],'c',{type:b.type}));return domin(shrink(i,300))}catch{return''}};
+const tint=async u=>{try{const f=await fetch(u).catch(()=>SY.token?ponte('immagine',u).then(d=>fetch(d)):Promise.reject()),b=await f.blob(),i=await pic(new File([b],'c',{type:b.type}));return domin(shrink(i,300))}catch{return''}};
 /* dell'edizione scelta prendo la copertina; i dati solo se è la stessa edizione */
 const take=async(k,data)=>{const x={};if(data)for(const f of['editore','anno','pagine','altezza_cm','isbn'])if(k[f])x[f]=k[f];
   if(k.full){x.copertina=k.full;const c=await tint(k.img);if(c)x.colore=c}return x};
@@ -362,12 +367,13 @@ const startCam=async()=>{if(stream)return stopCam();
     stream=s;const v=document.createElement('video');v.playsInline=true;v.muted=true;v.srcObject=s;$('#vw').prepend(v);await v.play();$('#vw').classList.add('live');$('#live span').textContent='Ferma';$('#vp').textContent='Fotocamera attiva';msg('');
     const me=++tick;while(me===tick&&stream){if(!busy&&!$('#dlg').open&&v.videoWidth){const t=await decode(v,v.videoWidth,v.videoHeight,[900]).catch(()=>'');if(t&&me===tick){navigator.vibrate?.(40);await found(t);await new Promise(r=>setTimeout(r,1500))}}await new Promise(r=>setTimeout(r,180))}}
   catch(e){stopCam();msg(e?.name==='NotFoundError'?'Nessuna fotocamera trovata. Scrivi l\'ISBN qui sopra.':'La scansione dal vivo non è disponibile qui. Usa “Fotografa il codice”: funziona anche nell\'app sul telefono.')}};
-const domin=c=>{const x=c.getContext('2d').getImageData(0,0,c.width,c.height).data,m={};for(let i=0;i<x.length;i+=16){const k=[x[i],x[i+1],x[i+2]].map(v=>v>>5).join();const e=m[k]??=[0,0,0,0];e[0]++;e[1]+=x[i];e[2]+=x[i+1];e[3]+=x[i+2]}const b=Object.values(m).sort((a,b)=>b[0]-a[0])[0];return'#'+b.slice(1).map(v=>Math.round(v/b[0]).toString(16).padStart(2,'0')).join('')};
+const domin=c=>{const x=c.getContext('2d').getImageData(0,0,c.width,c.height).data,m={};for(let i=0;i<x.length;i+=16){const k=[x[i],x[i+1],x[i+2]].map(v=>v>>5).join();const e=m[k]??=[0,0,0,0];e[0]++;e[1]+=x[i];e[2]+=x[i+1];e[3]+=x[i+2]}
+  const score=e=>{const[r,g,b]=e.slice(1).map(v=>v/e[0]),M=Math.max(r,g,b),d=M-Math.min(r,g,b);return e[0]*(d>45&&M>70?1+2.2*d/M:1)},b=Object.values(m).sort((a,b)=>score(b)-score(a))[0];return'#'+b.slice(1).map(v=>Math.round(v/b[0]).toString(16).padStart(2,'0')).join('')};
 
 /* ---------- importazione ---------- */
 const importCsv=async f=>{const l=fromCsv(await f.text());if(!l||!l.length){toast(l?'Il file non contiene libri.':'Non trovo una colonna titolo o ISBN nel file.');return}
   const key=b=>(b.titolo+'|'+sur(b.autore)).toLowerCase(),byI=new Map(),byT=new Map();all().filter(b=>!b.esempio).forEach(b=>{if(b.isbn)byI.set(b.isbn,b);byT.set(key(b),b)});
-  let add=0,up=0;const w=l.map(n=>{const o=(n.isbn&&byI.get(n.isbn))||byT.get(key(n));if(o){up++;const m={...o};for(const k of COL)if(n[k])m[k]=n[k];return m}add++;if(n.isbn)byI.set(n.isbn,n);byT.set(key(n),n);return n});
+  let add=0,up=0;const w=l.map(n=>{const o=(n.isbn&&byI.get(n.isbn))||byT.get(key(n));if(o){up++;const m={...o};for(const k of COL)if(n[k])m[k]=n[k];return m}add++;if(books.has(n.id))n.id=uid();if(n.isbn)byI.set(n.isbn,n);byT.set(key(n),n);return n});
   const ko=await many(w,put,'Importo');S.v='libreria';S.cat='';S.sel='';render();toast(ko?`${ko} righe non salvate: importa di nuovo il file.`:`${add} aggiunti, ${up} aggiornati`)};
 const autocat=async btn=>{const l=all().filter(b=>!b.categoria).slice(0,60);let done=0;btn.disabled=true;btn.textContent='Un momento…';
   if(sample)try{const r=await sample.json(`Assegna una categoria a ogni libro, scegliendo tra: ${BASE.join(', ')}. Rispondi solo con un array JSON di stringhe nello stesso ordine; "" se non sai.\n${JSON.stringify(l.map(b=>[b.titolo,b.autore,b.editore]))}`,{modelTier:'quick'});
@@ -404,7 +410,12 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,[da
     case'copy':navigator.clipboard.writeText(toCsv(all())).then(()=>toast('CSV copiato'),()=>toast('Copia non consentita da questo browser'));break;
     case'export':{const c='\ufeff'+toCsv(all());if(dls)dls.save({filename:'libreria.csv',data:new Blob([c],{type:'text/csv'})}).then(()=>toast('libreria.csv esportato'),()=>{});else if(!self.claude){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:'text/csv'}));a.download='libreria.csv';a.click()}else toast('Esportazione non disponibile qui: usa Copia.');break}
     case'wipe':{const l=all().filter(b=>b.esempio);t.disabled=true;t.textContent='Un momento…';S.sel='';await many(l,x=>drop(x.id),'Tolgo');S.cat='';S.v='libreria';render();toast('Esempi tolti','Annulla',async()=>{await many(l,put,'Ripristino');render()});break}
-    case'autocat':autocat(t)}});
+    case'autocat':autocat(t);break;
+    case'sync':sync();break;
+    case'tieni':{const h=SY.hold;SY.hold=null;const b={...SY.base};for(const id in b)if(!h.rem.has(id))delete b[id];salvaBase(b);sync();break}
+    case'togli':{const h=SY.hold;SY.hold=null;for(const id in SY.base)if(!h.rem.has(id))books.delete(id);const b={...SY.base};for(const id in b)if(!h.rem.has(id))delete b[id];salvaBase(b);memSave();render();sync();break}
+    case'esci':{const n=daSalvare();if(!n)esci();else openSheet(`<div class="sheet"><div class="sh"><button data-a="cancel">Annulla</button><h2>Uscire?</h2><span></span></div><p>${n===1?'Una modifica non è ancora arrivata':n+' modifiche non sono ancora arrivate'} su Google Drive. Se esci ora si perde.</p><button class="btn r" data-a="escisi">Esci lo stesso</button></div>`,'esci');break}
+    case'escisi':$('#dlg').close();esci();break}});
 document.addEventListener('load',e=>{const t=e.target;if(t.tagName==='IMG'&&'th'in t.dataset&&t.naturalWidth<20)t.remove()},true);
 document.addEventListener('input',e=>{const t=e.target;
   if(t.id==='isbn'&&!t.value&&H.q){H={q:'',l:[],p:0,more:false,run:0};render();$('#isbn').focus()}
@@ -421,20 +432,83 @@ document.addEventListener('change',async e=>{const t=e.target;
   if(t.id==='fcov'&&t.files[0]){const f=t.files[0],b=cur();t.value='';if(t.dataset.d)return draftImg(f);if(!b)return;toast('Carico la copertina…');
     try{upd(b,await setImg(f));render();toast('Copertina e colore del dorso aggiornati')}catch(x){toast(x?.message||'Foto non caricata')}}});
 document.addEventListener('submit',e=>{e.preventDefault();
+  if(e.target.id==='flog'){const u=$('#lUser').value.trim(),t=$('#lTok').value.trim();return t.length<20?void($('#lErr').textContent='Incolla il token completo.'):void entraCon(u,t)}
   if(e.target.id==='fis'){const v=$('#isbn').value.trim(),z=v.replace(/[\s-]/g,'');$('#isbn').blur();/^(\d{9}[\dXx]|\d{12,13})$/.test(z)?found(v):v.length>1&&web?hunt(v):msg(web?'Scrivi almeno una parola del titolo, l\'autore o l\'editore.':'La ricerca per titolo è disponibile nella versione web.')}
   if(e.target.id==='fed'){const o={...draft,...Object.fromEntries(new FormData(e.target))};if(o.categoria==='+')o.categoria='';
     if(o.categoria!==draft.categoria)o.categoria_origine=o.categoria?'manuale':'auto';const n=clean(o);if(draft.esempio&&!isNew)n.esempio=true;put(n);$('#dlg').close();
     if(isNew){session.unshift(n.id);render();toast(`Aggiunto a ${catOf(n)}`,'Vedi',()=>{S.v='libreria';S.cat='';S.sel='';if(S.mode==='elenco')S.mode='dorsi';render();select(n.id)})}else render();draft=null}});
-$('#dlg').addEventListener('close',()=>{document.body.append($('#toast'));if($('#dlg').dataset.k==='det')S.sel=''});
+$('#dlg').addEventListener('close',()=>{if(SY.redo)setTimeout(()=>{if(SY.redo&&!occupato())render()},50);document.body.append($('#toast'));if($('#dlg').dataset.k==='det')S.sel=''});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.sel&&!$('#dlg').open)select(S.sel);
   if((e.key==='ArrowRight'||e.key==='ArrowLeft')&&document.activeElement?.classList.contains('book')){const s=document.activeElement[e.key==='ArrowRight'?'nextElementSibling':'previousElementSibling'];if(s){e.preventDefault();s.focus()}}
   if(e.key==='Enter'&&e.target.matches('label.btn'))$('input',e.target).click()});
 desk.addEventListener('change',()=>{if($('#dlg').open&&$('#dlg').dataset.k==='det')$('#dlg').close();shown='';render()});
 
+/* ---------- accesso con GitHub e file su Google Drive ----------
+   L'accesso è lo stesso di Silksong Tracker: nome utente e token, che il Portachiavi iCloud ricorda come una password.
+   Il ponte Apps Script (config.js) controlla il token con GitHub e legge o scrive Dorso/libreria.csv nel mio Drive. */
+const SK='dorso-gh-',ls={get:k=>{try{return localStorage[k]||''}catch{return''}},set:(k,v)=>{try{v?localStorage[k]=v:localStorage.removeItem(k)}catch{}}};
+const PONTE=String(self.DORSO?.ponte||'');
+const SY={token:'',user:ls.get(SK+'user'),file:ls.get(SK+'file'),base:{},st:'ok',msg:'',last:0,run:false,again:false,t:0,hold:null};
+const ponte=async(fn,...args)=>{const r=await fetch(PONTE,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:SY.token,fn,args})}),j=await r.json();if(!j.ok){const e=Error(j.error||'Il ponte non ha risposto.');e.auth=j.auth;e.ponte=true;throw e}return j.result};
+const firma=b=>hash(COL.map(k=>b[k]??'').join('\u0001')).toString(36)+(b.titolo||'').length;
+const basi=m=>Object.fromEntries([...m.values()].map(b=>[b.id,firma(b)]));
+/* confronto a tre: com'era all'ultima sincronizzazione, com'è qui, com'è nel file */
+const unisci=(base,loc,rem)=>{const out=new Map();
+  for(const id of new Set([...rem.keys(),...loc.keys()])){const l=loc.get(id),r=rem.get(id),B=base[id],fl=l&&firma(l),fr=r&&firma(r);
+    if(l&&r)out.set(id,fl===fr||fl===B?r:fr===B?l:(l.modificato||'')>(r.modificato||'')?l:r);
+    else if(l){if(B===undefined||fl!==B)out.set(id,l)}
+    else if(B===undefined||fr!==B)out.set(id,r)}
+  return out};
+const leggiFile=t=>{const l=t.trim()?fromCsv(t):[];if(l===null)throw Error('Il file su Drive non ha più le colonne giuste.');const m=new Map();let nuovi=false;
+  l.forEach((b,i)=>{if(senzaId.has(b)||m.has(b.id)){nuovi=true;b.id='r'+hash(b.isbn+'|'+b.titolo+'|'+b.autore).toString(36)+'-'+i}m.set(b.id,b)});return{m,nuovi}};
+const stato=(st,msg='')=>{SY.st=st;SY.msg=msg;const e=$('#sync');if(e)e.innerHTML=syncBox()};
+const queue=(ms=1500)=>{if(!SY.token)return;clearTimeout(SY.t);SY.t=setTimeout(sync,ms);if(SY.st!=='stop')stato('busy')};
+const occupato=()=>/^(dnote|isbn|q|qs)$/.test(document.activeElement?.id||'')||$('#dlg').open||stream||busy;
+const sync=async()=>{if(!SY.token)return;if(SY.run){SY.again=true;return}clearTimeout(SY.t);SY.t=0;if(SY.hold)return;SY.run=true;stato('busy');
+  try{let c=await ponte('leggiCsv');
+    for(let giro=0;;giro++){if(!SY.token)return;const{m:rem,nuovi}=leggiFile(c.csv),nb=Object.keys(SY.base).length,spariti=Object.keys(SY.base).filter(id=>!rem.has(id)&&books.has(id)).length;
+      if(nb>=5&&spariti>nb/2){SY.hold={rem,rev:c.rev,n:spariti};stato('stop');toast('Il file su Drive ha perso molti libri','Vedi',()=>go('csv'));return}
+      /* prima volta su questo dispositivo: un libro già nel file non va raddoppiato */
+      if(!nb)for(const[id,b]of books)if(!rem.has(id)&&b.isbn&&[...rem.values()].some(r=>r.isbn===b.isbn))books.delete(id);
+      const out=unisci(SY.base,books,rem),cambiati=sig(out)!==sig(books);books=out;memSave();if(cambiati){if(!occupato())render();else SY.redo=true}
+      if(!nuovi&&sig(out)===sig(rem)){salvaBase(basi(rem));break}
+      const scritto=new Map(out),w=await ponte('scriviCsv','\ufeff'+toCsv([...scritto.values()]),c.rev);
+      if(w.conflitto){if(giro>3)throw Error('Il file su Drive cambia di continuo: riprovo fra poco.');c=w;continue}
+      salvaBase(basi(scritto));break}
+    SY.last=Date.now();stato('ok')}
+  catch(e){if(e.auth===false)stato('err','GitHub non riconosce più il token: esci e accedi di nuovo.');else if(e.ponte)stato('err',e.message);else stato('off','Nessuna connessione: le modifiche restano qui e partiranno appena possibile.');if(e.auth!==false)SY.t=setTimeout(sync,60000)}
+  finally{SY.run=false;if(SY.again){SY.again=false;queue(300)}}};
+const salvaBase=b=>{SY.base=b;ls.set('dorso_base',JSON.stringify(b))};
+const daSalvare=()=>{const n=[...books.values()].filter(b=>SY.base[b.id]!==firma(b)).length;return n+Object.keys(SY.base).filter(id=>!books.has(id)).length};
+const syncBox=()=>{const n=SY.last?new Date(SY.last).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}):'';
+  if(SY.hold)return`<div class="note"><p><b>Nel file su Drive mancano ${SY.hold.n} libri che qui ci sono ancora.</b> Mi sono fermato per non perderli.</p><button class="btn p" data-a="tieni">Rimettili nel file</button><button class="btn r" data-a="togli">Toglili anche qui</button></div>`;
+  return`<div class="note"><p>${SY.st==='busy'?'Sincronizzazione in corso…':SY.st==='ok'?'Sincronizzato con Google Drive'+(n?' alle '+n:''):E(SY.msg)}<br><span class="mut">Accesso: ${E(SY.user)}</span></p><button class="btn" data-a="sync" ${SY.st==='busy'?'disabled':''}>Aggiorna</button><button class="btn" data-a="esci">Esci</button></div>`};
+const LOGO=`<svg viewBox="0 0 120 96" width="104" height="83" aria-hidden="true"><path fill="#e8472b" d="M4 22h18v66H4z"/><path fill="#ffd23a" d="M23 32h14v56H23z"/><path fill="#1d5fa8" d="M38 12h20v76H38z"/><path fill="currentColor" d="M59 27h13v61H59z"/><path fill="#1b8a55" d="M73 18h17v70H73z"/><path fill="currentColor" d="M0 90h94v2H0z"/></svg>`;
+const accesso=()=>{document.body.classList.add('fuori');$('#side').innerHTML=$('#insp').innerHTML=$('#tabs').innerHTML='';const q=[...books.values()].filter(b=>!b.esempio).length;
+  $('#main').innerHTML=`<div class="login">${LOGO}<h1>Dorso</h1><p class="mut">La mia libreria. Per aprirla servono il nome utente GitHub e il token.</p>
+  <form id="flog" method="post" action="#" autocomplete="on"><div class="frm"><label class="wide" for="lUser">Nome utente GitHub<input id="lUser" name="username" type="text" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" required value="${E(ls.get(SK+'last'))}"></label><label class="wide" for="lTok">Token<input id="lTok" name="password" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="ghp_…" required></label></div>
+  <p id="lErr" role="alert"></p><button class="btn p" id="lGo">Accedi</button></form>
+  ${q?`<p class="mut sm">Su questo dispositivo ${q===1?'c\'è 1 libro':'ci sono '+q+' libri'}: al primo accesso ${q===1?'passa':'passano'} nel file su Google Drive.</p>`:''}
+  <details><summary>Non hai il token?</summary><p>Va bene quello di Silksong Tracker: se è nel Portachiavi, tocca il campo Token e scegli la password suggerita.</p><p>Per crearne uno nuovo apri <a href="https://github.com/settings/tokens/new?description=Dorso" target="_blank" rel="noopener">GitHub, nuovo token</a>, non spuntare nessun permesso, scegli la scadenza e premi Generate token. Quando Safari chiede di salvare la password, accetta.</p></details></div>`};
+const entraCon=async(u,t)=>{const say=m=>{const e=$('#lErr');if(e)e.textContent=m},b=$('#lGo');b.disabled=true;b.textContent='Verifico…';say('');
+  try{const g=await fetch('https://api.github.com/user',{cache:'no-store',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+t}});
+    if(g.status===401)throw{m:'Token non valido o scaduto: controlla di averlo copiato tutto.'};if(!g.ok)throw{m:'GitHub non risponde ('+g.status+'): riprova fra poco.'};
+    const me=(await g.json()).login;if(me.toLowerCase()!==u.toLowerCase())throw{m:'Questo token appartiene a '+me+': correggi il nome utente.'};
+    SY.token=t;const d=await ponte('entra');SY.user=me;SY.file=d.file;ls.set(SK+'token',t);ls.set(SK+'user',me);ls.set(SK+'last',me);ls.set(SK+'file',d.file);apri()}
+  catch(e){SY.token='';say(e.m||(e.auth===false?'Questo account GitHub non può aprire la libreria.':e.ponte?e.message:'Connessione non riuscita: riprova.'));b.disabled=false;b.textContent='Accedi'}};
+const apri=()=>{document.body.classList.remove('fuori');for(const[id,b]of books)if(b.esempio)books.delete(id);try{SY.base=JSON.parse(ls.get('dorso_base')||'{}')}catch{SY.base={}}ready=true;shown='';render();sync().then(ricolora)};
+const esci=()=>{clearTimeout(SY.t);SY.token='';SY.hold=null;SY.base={};SY.last=0;for(const k of[SK+'token',SK+'user',SK+'file','dorso_base','dorso_libri'])ls.set(k,'');books=new Map();ready=false;S.sel='';S.q='';S.v='libreria';S.cat='';H={q:'',l:[],p:0,more:false,run:0};session.length=0;stopCam();$('#app').classList.remove('sel');accesso()};
+/* una volta sola: i libri già in elenco prendono il colore del dorso dalla copertina */
+const ricolora=async()=>{if(SY.st!=='ok'||ls.get('dorso_tinta')==='2')return;for(const b of all().filter(b=>/^https/.test(b.copertina))){const c=await tint(b.copertina);if(!SY.token)return;const o=books.get(b.id);if(c&&o&&o.colore===b.colore&&c!==b.colore)put({...o,colore:c})}ls.set('dorso_tinta','2');if(!occupato())render()};
+addEventListener('online',()=>sync());
+document.addEventListener('visibilitychange',()=>{if(!SY.token)return;if(document.visibilityState==='visible'){if(Date.now()-SY.last>20000)sync()}else if(SY.t)sync()});
+
 /* ---------- avvio ---------- */
 const local=async()=>{if(ready)return;mem=true;let l=null;try{l=JSON.parse(localStorage.dorso_libri||'null')}catch{}
-  if(Array.isArray(l))l=l.map(clean);else{const t=await fetch('libreria.csv').then(r=>r.ok?r.text():'').catch(()=>'');l=(t&&fromCsv(t)||[]).map((b,i)=>({...b,id:'l'+i,esempio:true}))}
-  l.forEach(b=>books.set(b.id,b));ready=true;render()};
+  if(Array.isArray(l))l=l.map(clean);else if(web)l=[];else{const t=await fetch('libreria.csv').then(r=>r.ok?r.text():'').catch(()=>'');l=(t&&fromCsv(t)||[]).map((b,i)=>({...b,id:'l'+i,esempio:true}))}
+  l.forEach(b=>books.set(b.id,b));
+  if(web&&PONTE){SY.token=ls.get(SK+'token');return SY.token?apri():accesso()}
+  ready=true;render()};
 const sig=m=>JSON.stringify([...m.values()].sort((a,b)=>a.id<b.id?-1:1).map(b=>[b.id,!!b.esempio,...COL.map(k=>b[k])]));
 const start=async()=>{if(!self.claude?.use)return local();
   const T=setTimeout(local,12000);
