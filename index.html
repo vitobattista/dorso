@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<title>Dorso, la mia libreria</title>
+<meta name="claude:search" content="Catalogo personale dei libri fisici, mostrati come dorsi su uno scaffale digitale. Si aggiungono libri con il codice a barre o l'ISBN, si categorizzano in automatico o a mano, si segna lo stato di lettura e si importa o esporta un CSV. Aspetto minimale in stile iOS, simile a Libib, BookBuddy e altre app da libreria di casa.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="La mia libreria di casa come scaffale di dorsi.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dorso">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Barlow+Condensed:wght@700&family=Inter:wght@400;500;600;700;800&family=Newsreader:wght@600&family=Space+Grotesk:wght@600&display=swap">
+<link rel="stylesheet" href="style.css">
+<style>body{padding-top:env(safe-area-inset-top,0px)}</style>
+</head><body>
+<div id="app">
+  <aside id="side"></aside>
+  <main id="main"><div class="top"><span></span><h1>Dorso</h1><span></span></div><div class="page"><p class="mut">Apro la libreria…</p></div></main>
+  <aside id="insp" aria-label="Scheda del libro"></aside>
+</div>
+<nav id="tabs" class="glass" aria-label="Sezioni"></nav>
+<div id="toast" class="glass" role="status" hidden></div>
+<dialog id="dlg"></dialog>
+<input type="file" id="fcsv" accept=".csv,.tsv,.txt,text/csv" hidden>
+<input type="file" id="fcov" accept="image/*" hidden>
+<script src="app.js"></script>
+</body></html>
