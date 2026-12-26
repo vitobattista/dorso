@@ -241,7 +241,8 @@ const fromClaude=async q=>{const l=await sample.limits().catch(()=>({}));
    Copertine: immagini delle librerie online, indirizzate per ISBN. */
 const VIA='https://r.jina.ai/',SBN='https://opac.sbn.it/opacmobilegw/';
 const wait0=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(r,ms,null))]).catch(()=>null);
-const via=u=>fetch(VIA+u).then(async r=>{if(!r.ok)throw Error('ponte '+r.status);const t=await r.text(),i=t.indexOf('Markdown Content:');return i<0?t:t.slice(i+17).trim()});
+let viaKo=0;
+const via=u=>fetch(VIA+u).catch(e=>{viaKo++;throw e}).then(async r=>{if(!r.ok){viaKo++;throw Error('ponte '+r.status)}const t=await r.text(),i=t.indexOf('Markdown Content:');return i<0?t:t.slice(i+17).trim()});
 const viaJson=async u=>JSON.parse(await via(u));
 const flip=a=>{const p=a.replace(/<.*?>/g,'').split(',').map(x=>x.trim());return p.length>1&&p[1]?p[1]+' '+p[0]:p[0]};
 const plain=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
@@ -273,7 +274,7 @@ const uniq=async c=>{const h=await Promise.all(c.map(k=>wait0(mark(k.img),5000))
 const others=async(t,a,not)=>{const T=plain(t.split(/\.\s/)[0]);if(!T)return[];const d=await viaJson(`${SBN}search.json?any=${encodeURIComponent(T+' '+plain(sur(a||'')))}&type=0&start=0&rows=50`);
   const m=new Map();for(const x of(d.briefRecords||[]).map(sbnRec))if(x.isbn&&x.isbn!==not&&x.stampa&&plain(x.titolo).startsWith(T)&&!(m.get(x.isbn)?.anno>=x.anno))m.set(x.isbn,x);
   const l=[...m.values()].sort((p,q)=>q.anno-p.anno).slice(0,10);return(await Promise.all(l.map(async x=>{const u=await shopCover(x.isbn);return u&&{...x,img:u,full:u,pagina:''}}))).filter(Boolean)};
-const fromWeb=async q=>{const none={o:{},c:[]};
+const fromWeb=async q=>{const none={o:{},c:[]};viaKo=0;
   const[ol,sb,sh,cu]=await Promise.all([wait0(fromOL(q),12000),q.isbn?wait0(fromSBN(q.isbn),14000):null,q.isbn?wait0(fromShop(q.isbn),12000):null,q.isbn?shopCover(q.isbn):'']);
   const O=(ol||none).o,src=[sb,O,sh].filter(x=>x?.titolo),pick=k=>src.map(x=>x[k]).find(Boolean)||'';
   const o={titolo:pick('titolo'),autore:pick('autore'),editore:O.editore||sh?.editore||sb?.editore||'',anno:sh?.anno||pick('anno'),pagine:pick('pagine')||sh?.pagine||'',altezza_cm:pick('altezza_cm'),lingua:pick('lingua'),categoria_origine:'auto'};
@@ -282,7 +283,7 @@ const fromWeb=async q=>{const none={o:{},c:[]};
   let c=cu?[{...o,formato:sh?.formato||'',isbn:q.isbn,img:cu,full:cu,same:true}]:[];
   c=await uniq([...c,...(ol||none).c.map(k=>({...k,same:!!q.isbn&&k.isbn===q.isbn})),...ot].slice(0,24));
   const from=[sb&&'SBN',O.titolo&&'Open Library',sh&&'Hoepli'].filter(Boolean).join(', ');
-  return{o,c,err:!ol&&!sb&&!sh&&!c.length,info:o.titolo?`<p class="mut sm" style="text-align:center">Dati da ${from}: controllali prima di aggiungere.</p>`:`<p class="mut">Codice letto, ma nessun catalogo ha risposto per questo ISBN. <a href="https://www.google.com/search?q=${E(q.isbn||T)}" target="_blank" rel="noopener" style="color:inherit">Cercalo su Google</a> e completa i dati.</p>`}};
+  return{o,c,err:!ol&&!sb&&!sh&&!c.length,info:o.titolo?`<p class="mut sm" style="text-align:center">Dati da ${from}: controllali prima di aggiungere.</p>`:`<p class="mut">${viaKo?'Codice letto, ma i cataloghi italiani non sono raggiungibili adesso: riprova fra un minuto.':'Codice letto, ma nessun catalogo conosce questo ISBN.'}${cu?' La copertina viene da una libreria online e potrebbe non essere quella giusta.':''} <a href="https://www.google.com/search?q=${E(q.isbn||T)}" target="_blank" rel="noopener" style="color:inherit">Cercalo su Google</a> e completa i dati.</p>`}};
 const lookup=async q=>{try{return await(web?fromWeb(q):fromClaude(q))}catch(e){return{o:{},c:[],err:true,info:`<p class="mut">${e?.code==='rate_limited'?'Troppe ricerche ravvicinate: riprova fra poco o completa a mano.':'La ricerca non è disponibile adesso. Completa tu i dati.'}</p>`}}};
 const tint=async u=>{try{const b=await(await fetch(u)).blob(),i=await pic(new File([b],'c',{type:b.type}));return domin(shrink(i,300))}catch{return''}};
 /* dell'edizione scelta prendo la copertina; i dati solo se è la stessa edizione */
