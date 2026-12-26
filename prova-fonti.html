@@ -1,9 +1,0 @@
-<!doctype html><meta charset=utf-8><meta name=robots content=noindex><title>Prova fonti</title><pre id=o style="white-space:pre-wrap"></pre><script>
-const o=document.getElementById('o'),L=(...a)=>o.textContent+=a.join(' ')+'\n';
-const S='https://opac.sbn.it/opacmobilegw/search.json?isbn=9788822920706',F='https://opac.sbn.it/opacmobilegw/full.json?bid=IT%5CICCU%5CCFI%5C1120792',e=encodeURIComponent;
-const T='https://opac.sbn.it/opacmobilegw/search.json?any=citta+invisibili+calvino&type=0&start=0&rows=30';
-const P={jina:u=>['https://r.jina.ai/'+u],jinaT:u=>['https://r.jina.ai/'+u,{headers:{'X-Return-Format':'text'}}],allo:u=>['https://api.allorigins.win/raw?url='+e(u)],codet:u=>['https://api.codetabs.com/v1/proxy/?quest='+e(u)],corspr:u=>['https://corsproxy.io/?url='+e(u)],euorg:u=>['https://cors.eu.org/'+u],lol:u=>['https://api.cors.lol/?url='+e(u)]};
-const run=async(n,u,k)=>{const t=performance.now(),c=new AbortController;setTimeout(()=>c.abort(),15000);try{const a=P[n](u);const r=await fetch(a[0],{...a[1],signal:c.signal});const x=await r.text();L(n,k,r.status,Math.round(performance.now()-t)+'ms',x.length,x.slice(0,260).replace(/\s+/g,' '));return x}catch(m){L(n,k,'NO',m.message)}};
-(async()=>{await Promise.all(Object.keys(P).map(async n=>{await run(n,S,'isbn');await run(n,F,'full')}));await run('jinaT',T,'titolo');
-for(const u of ['https://www.hoepli.it/libro/x/9788899997991.html','https://www.unilibro.it/libro/x/x/9788899997991','https://www.libreriauniversitaria.it/x/libro/9788899997991','https://www.ibs.it/x-libro-x/e/9788899997991'])await run('jina',u,u.slice(12,30));L('FINE')})()
-</script>

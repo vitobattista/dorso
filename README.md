@@ -5,7 +5,9 @@ Web app per la mia libreria di casa: i libri fisici come dorsi su uno scaffale. 
 ## Come funziona
 
 - **Nessuna compilazione:** HTML, CSS e JavaScript semplici, adatti a GitHub Pages.
-- **Dati e copertine:** dall'ISBN l'app interroga [Open Library](https://openlibrary.org). Se trova più copertine chiede quale edizione possiedo.
+- **Dati:** dall'ISBN l'app interroga insieme il catalogo nazionale [SBN](https://opac.sbn.it), [Open Library](https://openlibrary.org) e la scheda Hoepli, e unisce i risultati.
+- **Copertine:** immagini di Open Library e delle librerie online (Amazon, IBS, Hoepli), cercate per ISBN. Se ne trova più d'una chiede quale edizione possiedo.
+- **Servizio intermedio:** SBN e Hoepli non accettano richieste dirette da altri siti, quindi passano da `r.jina.ai`, che riceve solo l'ISBN o il titolo cercato. Senza chiave accetta 20 richieste al minuto. In futuro può sostituirlo un ponte Apps Script (costante `VIA` in `app.js`).
 - **Codici a barre:** `BarcodeDetector` dove esiste, altrimenti ZXing (da jsDelivr).
 - **Salvataggio, per ora:** i libri restano nella memoria del browser. `libreria.csv` contiene solo gli esempi iniziali e l'app **non lo riscrive**. Il backup si fa da CSV › *Esporta CSV*.
 
@@ -40,6 +42,7 @@ Dopo ogni modifica ai file aumenta `VERSION` in `sw.js`.
 ## Da fare
 
 - [ ] Salvataggio condiviso tra i dispositivi, con lettura e scrittura del CSV
-- [ ] Seconda fonte per i titoli italiani che mancano su Open Library
+- [x] Altre fonti per i titoli italiani che mancano su Open Library
+- [ ] Ponte proprio al posto del servizio intermedio
 - [ ] Copertine salvate come file, non solo come link
 - [ ] Foto della copertina dalla versione web

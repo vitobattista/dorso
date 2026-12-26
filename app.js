@@ -209,7 +209,7 @@ const wait=t=>`<span style="display:flex;gap:10px;align-items:center;justify-con
 
 /* ---------- edizioni e copertine ----------
    Candidato: {img, pagina, titolo, editore, anno, formato, pagine, lingua, isbn, descr}
-   Sul web le copertine arrivano da Open Library. Nell'artefatto le immagini esterne sono bloccate:
+   Sul web le copertine arrivano da Open Library e dalle librerie online. Nell'artefatto le immagini esterne sono bloccate:
    Claude elenca le edizioni e la copertina si incolla o si fotografa. */
 const OL='https://openlibrary.org',LN={eng:'en',ita:'it',fre:'fr',ger:'de',spa:'es'};
 const cv=(id,z)=>`https://covers.openlibrary.org/b/id/${id}-${z}.jpg`;
@@ -234,7 +234,56 @@ const fromClaude=async q=>{const l=await sample.limits().catch(()=>({}));
   const c=(Array.isArray(r.edizioni)?r.edizioni:[]).slice(0,8).filter(e=>e&&(e.editore||e.anno)).map(e=>{const x={};for(const k of['titolo','editore','collana','anno','formato','pagine','descr'])x[k]=String(e[k]??'').slice(0,120);x.isbn=isbnOk(e.isbn);x.pagina=/^https:\/\//.test(e.pagina||'')?String(e.pagina):'';return x});
   const src=/^https:\/\//.test(r.fonte||'')?`<a href="${E(r.fonte)}" target="_blank" rel="noopener" style="color:inherit">Fonte</a>`:'';
   return{o,c,info:`<p class="mut sm" style="text-align:center">${l.webSearch?'Dati trovati sul web':'Dati proposti da Claude senza ricerca'}: controllali prima di aggiungere. ${src}</p>`}};
-const lookup=async q=>{try{return await(web?fromOL(q):fromClaude(q))}catch(e){return{o:{},c:[],err:true,info:`<p class="mut">${e?.code==='rate_limited'?'Troppe ricerche ravvicinate: riprova fra poco o completa a mano.':'La ricerca non è disponibile adesso. Completa tu i dati.'}</p>`}}};
+
+/* ---------- fonti italiane (solo versione web) ----------
+   SBN: catalogo nazionale delle biblioteche. Hoepli: scheda di libreria, utile per le novità.
+   Nessuno dei due accetta richieste dirette da altri siti: passano da r.jina.ai, che riceve solo ISBN o titolo.
+   Copertine: immagini delle librerie online, indirizzate per ISBN. */
+const VIA='https://r.jina.ai/',SBN='https://opac.sbn.it/opacmobilegw/';
+const wait0=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(r,ms,null))]).catch(()=>null);
+const via=u=>fetch(VIA+u).then(async r=>{if(!r.ok)throw Error('ponte '+r.status);const t=await r.text(),i=t.indexOf('Markdown Content:');return i<0?t:t.slice(i+17).trim()});
+const viaJson=async u=>JSON.parse(await via(u));
+const flip=a=>{const p=a.replace(/<.*?>/g,'').split(',').map(x=>x.trim());return p.length>1&&p[1]?p[1]+' '+p[0]:p[0]};
+const plain=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+const sbnRec=x=>{const[t,resp='']=x.titolo.replace(/\*/g,'').split(' / '),pu=(x.pubblicazione||'').split(' ; ').pop(),e=/:\s*([^:]+?)\s*,/.exec(pu);
+  const y=(pu.match(/\d{4}/g)||['']).pop();let a=x.autorePrincipale?flip(x.autorePrincipale):'';
+  if(!a&&resp){const m=/^(?:a cura di|di|curated by|edited by|by|testi di)?\s*(?:=\s*edited by\s*)?([^;=\[]+)/i.exec(resp);a=m?m[1].trim().replace(/,\s*/g,' & ').replace(/\s+e\s+(?=[A-Z])/g,' & '):''}
+  return{id:x.codiceIdentificativo||'',titolo:t.replace(/\s+:\s+/g,'. ').replace(/\s*=.*$/,'').trim(),autore:a,editore:(e?e[1]:'').replace(/[\[\]]/g,'').replace(/^(A\.|G\.) (?=Mondadori|Einaudi)/,''),anno:y,isbn:isbnOk(x.isbn),stampa:/stampa/i.test(x.tipo||'')&&x.livello==='Monografia'}};
+const DEWEY=[[/^741\.5/,'Fumetti'],[/^(686|655)/,'Tipografia'],[/^741\.6/,'Grafica'],[/^(745|749)/,'Design'],[/^77/,'Fotografia'],[/^7[12]/,'Architettura'],[/^701\.85|^752/,'Colore'],[/^7/,'Arte'],[/^641/,'Cucina'],[/^00[4-6]/,'Informatica'],[/^65[89]/,'Branding'],[/^37/,'Didattica'],[/^8\d[1]/,'Poesia'],[/^8\d3|^8[5-9]3/,'Narrativa'],[/^91/,'Viaggi'],[/^9/,'Storia'],[/^[56]/,'Scienza'],[/^\d/,'Saggistica']];
+const SHOP=[[/FUMETTI/,'Fumetti'],[/FOTOGRAFIA$/,'Fotografia'],[/GRAFICA/,'Grafica'],[/ARCHITETTURA$|URBANISTICA/,'Architettura'],[/DESIGN/,'Design'],[/ARTE|PITTURA/,'Arte'],[/POESIA/,'Poesia'],[/NARRATIVA/,'Narrativa'],[/BAMBINI|RAGAZZI/,'Ragazzi'],[/CUCINA/,'Cucina'],[/INFORMATICA/,'Informatica'],[/MARKETING|PUBBLICIT/,'Branding'],[/VIAGGI/,'Viaggi'],[/STORIA/,'Storia'],[/SCIENZA E TECNICA|BIOLOGIA|ASTRONOMIA|MEDICINA/,'Scienza'],[/FILOSOFIA|SAGGISTICA|UMANE|LETTERATURA|ECONOMIA|DIRITTO|RELIGIONE/,'Saggistica']];
+const fromSBN=async i=>{const d=await viaJson(`${SBN}search.json?isbn=${i}`),x=(d.briefRecords||[]).map(sbnRec);if(!x.length)return null;
+  const b=x[0],f=n=>(d.facetRecords||[]).find(z=>z.facetName===n)?.facetValues||[],lg=f('lingua').map(z=>LN[z[1]]).filter(Boolean);
+  const o={...b,lingua:lg.includes(langOf(i))?langOf(i):lg[0]||'',soggetti:f('soggettof').map(z=>z[0]).join(' ')};
+  const y=await wait0(viaJson(`${SBN}full.json?bid=${b.id.replace(/\\/g,'%255C')}`),6000);
+  if(y){const p=y.descrizioneFisica||'';o.pagine=(p.match(/(\d+)\s*p/)||[])[1]||'';o.altezza_cm=(p.match(/(\d+)(?:\s*x\s*\d+)?\s*cm/)||[])[1]||'';const w=(y.classificazioneDewey||'').trim();o.categoria=w?(DEWEY.find(z=>z[0].test(w))||[])[1]||'':'';if(/narrativa/i.test(w))o.categoria='Narrativa'}
+  return o};
+const cap=t=>t===t.toUpperCase()?t[0]+t.slice(1).toLowerCase():t;
+const fromShop=async i=>{const t=await via(`https://www.hoepli.it/libro/x/${i}.html`);if(!t.includes(`**${i}**`))return null;
+  const g=x=>(x.exec(t)||[])[1]?.trim()||'',a=g(/^## \[([^\]]+)\]\(https:\/\/www\.hoepli\.it\/autore/m)||g(/## \[([^\]]+)\]\(https:\/\/www\.hoepli\.it\/autore/);
+  const nm=a.split(/\s*[;,]\s*/).map(x=>{const w=x.trim().split(/\s+/).map(z=>z[0]?z[0].toUpperCase()+z.slice(1):z);return w.length===2?w[1]+' '+w[0]:w.join(' ')}).join(' & ');
+  const br=(g(/\*\*ARGOMENTO\*\*:(.*)/)||'').match(/\[([^\]]+)\]/g)?.map(x=>x.slice(1,-1).toUpperCase()).reverse()||[];let c='';for(const b of br){c=(SHOP.find(z=>z[0].test(b))||[])[1]||'';if(c)break}
+  return{titolo:cap(g(/(?:^|\s)# ([^\n#\[]+)/)),autore:nm,editore:g(/\[\*\*([^\]*]+)\*\*\]\(https:\/\/www\.hoepli\.it\/editori/),anno:g(/Pubblicazione:\s*(?:\d+\/)?(\d{4})/),pagine:g(/Pagine Arabe:\s*(\d+)/),formato:g(/Formato:\s*(\S+)/).toLowerCase(),categoria:c,lingua:({italiano:'it',inglese:'en',francese:'fr',tedesco:'de',spagnolo:'es'})[g(/Lingua:\s*(\w+)/).toLowerCase()]||''}};
+const i10=s=>{if(!/^978/.test(s))return'';const d=s.slice(3,12),c=(11-[...d].reduce((t,x,i)=>t+x*(10-i),0)%11)%11;return d+(c===10?'X':c)};
+const COV=[s=>i10(s)&&`https://m.media-amazon.com/images/P/${i10(s)}.01._SCLZZZZZZZ_.jpg`,s=>`https://www.ibs.it/images/${s}_0_0_536_0_75.jpg`,s=>`https://copertine.hoepli.it/hoepli/xxl/978/${s.slice(3,7)}/${s}.jpg`];
+const probe=u=>wait0(new Promise(k=>{const m=new Image;m.onload=()=>k(m.naturalWidth>60&&m.naturalHeight>60?u:null);m.onerror=()=>k(null);m.src=u}),7000);
+const shopCover=async i=>{for(const f of COV){const u=f(i);if(u&&await probe(u))return u}return''};
+/* impronta 8x8 dell'immagine, per non mostrare due volte la stessa copertina */
+const mark=async u=>{try{const b=await(await fetch(u)).blob(),m=await createImageBitmap(b),c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');x.drawImage(m,0,0,8,8);const d=x.getImageData(0,0,8,8).data,g=[];for(let i=0;i<256;i+=4)g.push(d[i]*.3+d[i+1]*.59+d[i+2]*.11);const v=g.reduce((a,z)=>a+z)/64;return g.map(z=>z>v)}catch{return null}};
+const uniq=async c=>{const h=await Promise.all(c.map(k=>wait0(mark(k.img),5000))),o=[];c.forEach((k,n)=>{const e=o.find(m=>h[m]&&h[n]&&h[m].filter((v,j)=>v!==h[n][j]).length<=6);if(e===undefined)o.push(n)});return o.map(n=>c[n])};
+const others=async(t,a,not)=>{const T=plain(t.split(/\.\s/)[0]);if(!T)return[];const d=await viaJson(`${SBN}search.json?any=${encodeURIComponent(T+' '+plain(sur(a||'')))}&type=0&start=0&rows=50`);
+  const m=new Map();for(const x of(d.briefRecords||[]).map(sbnRec))if(x.isbn&&x.isbn!==not&&x.stampa&&plain(x.titolo).startsWith(T)&&!(m.get(x.isbn)?.anno>=x.anno))m.set(x.isbn,x);
+  const l=[...m.values()].sort((p,q)=>q.anno-p.anno).slice(0,10);return(await Promise.all(l.map(async x=>{const u=await shopCover(x.isbn);return u&&{...x,img:u,full:u,pagina:''}}))).filter(Boolean)};
+const fromWeb=async q=>{const none={o:{},c:[]};
+  const[ol,sb,sh,cu]=await Promise.all([wait0(fromOL(q),12000),q.isbn?wait0(fromSBN(q.isbn),14000):null,q.isbn?wait0(fromShop(q.isbn),12000):null,q.isbn?shopCover(q.isbn):'']);
+  const O=(ol||none).o,src=[sb,O,sh].filter(x=>x?.titolo),pick=k=>src.map(x=>x[k]).find(Boolean)||'';
+  const o={titolo:pick('titolo'),autore:pick('autore'),editore:O.editore||sh?.editore||sb?.editore||'',anno:sh?.anno||pick('anno'),pagine:pick('pagine')||sh?.pagine||'',altezza_cm:pick('altezza_cm'),lingua:pick('lingua'),categoria_origine:'auto'};
+  o.categoria=sb?.categoria||auto({isbn:'',titolo:o.titolo+' '+(sb?.soggetti||''),editore:o.editore})||sh?.categoria||O.categoria||'';
+  const T=o.titolo||q.titolo||'',ot=T?await wait0(others(T,o.autore||q.autore,q.isbn),12000)||[]:[];
+  let c=cu?[{...o,formato:sh?.formato||'',isbn:q.isbn,img:cu,full:cu,same:true}]:[];
+  c=await uniq([...c,...(ol||none).c.map(k=>({...k,same:!!q.isbn&&k.isbn===q.isbn})),...ot].slice(0,24));
+  const from=[sb&&'SBN',O.titolo&&'Open Library',sh&&'Hoepli'].filter(Boolean).join(', ');
+  return{o,c,err:!ol&&!sb&&!sh&&!c.length,info:o.titolo?`<p class="mut sm" style="text-align:center">Dati da ${from}: controllali prima di aggiungere.</p>`:`<p class="mut">Codice letto, ma nessun catalogo ha risposto per questo ISBN. <a href="https://www.google.com/search?q=${E(q.isbn||T)}" target="_blank" rel="noopener" style="color:inherit">Cercalo su Google</a> e completa i dati.</p>`}};
+const lookup=async q=>{try{return await(web?fromWeb(q):fromClaude(q))}catch(e){return{o:{},c:[],err:true,info:`<p class="mut">${e?.code==='rate_limited'?'Troppe ricerche ravvicinate: riprova fra poco o completa a mano.':'La ricerca non è disponibile adesso. Completa tu i dati.'}</p>`}}};
 const tint=async u=>{try{const b=await(await fetch(u)).blob(),i=await pic(new File([b],'c',{type:b.type}));return domin(shrink(i,300))}catch{return''}};
 /* dell'edizione scelta prendo la copertina; i dati solo se è la stessa edizione */
 const take=async(k,data)=>{const x={};if(data)for(const f of['editore','anno','pagine','altezza_cm','isbn'])if(k[f])x[f]=k[f];
@@ -243,9 +292,9 @@ const covNote=k=>k.img?'':`<p class="mut" style="text-align:center">${k.pagina?`
 let picks=[],onPick=null;
 const choose=(c,title,cb,force)=>{if(!c.length)return cb(null);if(c.length===1&&!force)return cb(c[0]);picks=c;onPick=cb;
   const lab=k=>`<b>${E([k.editore,k.collana].filter(Boolean).join(', ')||k.titolo)}</b><small>${E([k.anno,k.formato,k.pagine&&k.pagine+' pagine'].filter(Boolean).join(' · '))}</small>`;
-  const im=c.some(k=>k.img),cur=c[0].isbn;
+  const im=c.some(k=>k.img);
   openSheet(`<div class="sheet"><div class="sh"><button data-a="cancel">Annulla</button><h2>${E(title)}</h2><span></span></div><p class="mut" style="text-align:center">${im?`Ho trovato ${c.length} copertine. Tocca quella uguale alla tua.`:`Ho trovato ${c.length} edizioni. Scegli quella che hai in mano.`}</p>
-  ${im?`<div class="eds">${c.map((k,n)=>`<button data-pick="${n}"><img src="${E(k.img)}" alt="Copertina ${E(k.editore)} ${E(k.anno)}">${lab(k)}${k.isbn&&k.isbn===cur&&n===0||k.pagina===c[0].pagina&&cur?'<em>Stesso ISBN</em>':''}</button>`).join('')}</div>`
+  ${im?`<div class="eds">${c.map((k,n)=>`<button data-pick="${n}"><img src="${E(k.img)}" alt="Copertina ${E(k.editore)} ${E(k.anno)}">${lab(k)}${k.same?'<em>Stesso ISBN</em>':''}</button>`).join('')}</div>`
   :`<div class="lst">${c.map((k,n)=>`<div class="li"><button data-pick="${n}" style="flex:1;text-align:left;min-height:52px">${lab(k)}${k.descr?`<small style="display:block">${E(k.descr)}</small>`:''}${k.isbn?`<small style="display:block">ISBN ${k.isbn}</small>`:''}</button>${k.pagina?`<a class="btn" style="min-height:44px;padding:0 14px;text-decoration:none" href="${E(k.pagina)}" target="_blank" rel="noopener">Vedi</a>`:''}</div>`).join('')}</div>`}
   <button class="btn" data-pick="-1">Nessuna di queste</button></div>`,'pick')};
 const findCov=async(b,t)=>{t.disabled=true;t.innerHTML=wait('Cerco…');const L=await lookup({isbn:isbnOk(b.isbn),titolo:b.titolo,autore:b.autore,lingua:b.lingua});placeDetail();
