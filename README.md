@@ -6,6 +6,7 @@ Web app per la mia libreria di casa: i libri fisici come dorsi su uno scaffale. 
 
 - **Nessuna compilazione:** HTML, CSS e JavaScript semplici, adatti a GitHub Pages.
 - **Dati:** dall'ISBN l'app interroga insieme il catalogo nazionale [SBN](https://opac.sbn.it), [Open Library](https://openlibrary.org) e la scheda Hoepli, e unisce i risultati.
+- **Ricerca libera:** in Aggiungi si può cercare anche per titolo, autore o editore. I risultati di Hoepli, SBN e Open Library sono uniti in un elenco senza doppioni.
 - **Copertine:** immagini di Open Library e delle librerie online (Amazon, IBS, Hoepli), cercate per ISBN. Se ne trova più d'una chiede quale edizione possiedo.
 - **Servizio intermedio:** SBN e Hoepli non accettano richieste dirette da altri siti, quindi passano da `r.jina.ai`, che riceve solo l'ISBN o il titolo cercato. Senza chiave accetta 20 richieste al minuto. In futuro può sostituirlo un ponte Apps Script (costante `VIA` in `app.js`).
 - **Codici a barre:** `BarcodeDetector` dove esiste, altrimenti ZXing (da jsDelivr).
