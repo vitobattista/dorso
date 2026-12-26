@@ -207,7 +207,7 @@ const found=async(code,seed={})=>{const i=isbnOk(code);if(!i){msg('Questo codice
   if(!/^97[89]/.test(i)){msg('Codice letto, ma è di un prodotto e non di un libro. Gli ISBN iniziano con 978 o 979.');return}
   if(!web&&!sample){stopCam();return editor(clean({isbn:i,data_acquisto:today()}),true,'<p class="mut">Codice letto. Qui la ricerca automatica non è disponibile: completa tu i dati.</p>')}
   busy=1;msg(wait(`Cerco i dati di ${i}…`));let L;try{L=await lookup({isbn:i,solo:!!seed.titolo})}finally{busy=0}
-  msg('');stopCam();const base={...seed,...Object.fromEntries(Object.entries(L.o).filter(([,v])=>v)),isbn:i,data_acquisto:today()};if(!L.c.length&&seed.img)L.c=[{img:seed.img,full:seed.img,isbn:i}];if(!L.o.titolo&&seed.titolo)L.info='<p class="mut">Ho solo i dati essenziali: controlla e completa.</p>';
+  msg('');stopCam();const base={...seed,...Object.fromEntries(Object.entries(L.o).filter(([,v])=>v)),isbn:i,data_acquisto:today()};if(seed.anno){base.anno=seed.anno;L.c=L.c.map(k=>({...k,anno:seed.anno}))}if(!L.c.length&&seed.img)L.c=[{img:seed.img,full:seed.img,isbn:i}];if(!L.o.titolo&&seed.titolo)L.info='<p class="mut">Ho solo i dati essenziali: controlla e completa.</p>';
   choose(L.c,'Quale edizione hai?',async k=>editor(clean({...base,...(k?await take(k,!k.isbn||k.isbn===i):{})}),true,L.info+(k?covNote(k):'')))};
 const wait=t=>`<span style="display:flex;gap:10px;align-items:center;justify-content:center"><span class="spin"></span>${t}</span>`;
 
@@ -268,7 +268,7 @@ const fromShop=async i=>{const t=await via(`https://www.hoepli.it/libro/x/${i}.h
   const g=x=>(x.exec(t)||[])[1]?.trim()||'',a=g(/^## \[([^\]]+)\]\(https:\/\/www\.hoepli\.it\/autore/m)||g(/## \[([^\]]+)\]\(https:\/\/www\.hoepli\.it\/autore/);
   const nm=names(a);
   const br=(g(/\*\*ARGOMENTO\*\*:(.*)/)||'').match(/\[([^\]]+)\]/g)?.map(x=>x.slice(1,-1).toUpperCase()).reverse()||[];let c='';for(const b of br){c=(SHOP.find(z=>z[0].test(b))||[])[1]||'';if(c)break}
-  return{titolo:cap(g(/(?:^|\s)# ([^\n#\[]+)/)),autore:nm,editore:g(/\[\*\*([^\]*]+)\*\*\]\(https:\/\/www\.hoepli\.it\/editori/),anno:g(/Pubblicazione:\s*(?:\d+\/)?(\d{4})/),pagine:g(/Pagine Arabe:\s*(\d+)/),formato:g(/Formato:\s*(\S+)/).toLowerCase(),categoria:c,lingua:({italiano:'it',inglese:'en',francese:'fr',tedesco:'de',spagnolo:'es'})[g(/Lingua:\s*(\w+)/).toLowerCase()]||''}};
+  return{titolo:cap(g(/(?:^|\s)# ([^\n#\[]+)/)),autore:nm,editore:g(/\[\*\*([^\]*]+)\*\*\]\(https:\/\/www\.hoepli\.it\/editori/).replace(/\p{Lu}{4,}/gu,w=>w[0]+w.slice(1).toLowerCase()),anno:g(/Pubblicazione:\s*(?:\d+\/)?(\d{4})/),pagine:g(/Pagine Arabe:\s*(\d+)/),formato:g(/Formato:\s*(\S+)/).toLowerCase(),categoria:c,lingua:({italiano:'it',inglese:'en',francese:'fr',tedesco:'de',spagnolo:'es'})[g(/Lingua:\s*(\w+)/).toLowerCase()]||''}};
 const i10=s=>{if(!/^978/.test(s))return'';const d=s.slice(3,12),c=(11-[...d].reduce((t,x,i)=>t+x*(10-i),0)%11)%11;return d+(c===10?'X':c)};
 const COV=[s=>i10(s)&&`https://m.media-amazon.com/images/P/${i10(s)}.01._SCLZZZZZZZ_.jpg`,s=>`https://www.ibs.it/images/${s}_0_0_536_0_75.jpg`,s=>`https://copertine.hoepli.it/hoepli/xxl/978/${s.slice(3,7)}/${s}.jpg`];
 const probe=u=>wait0(new Promise(k=>{const m=new Image;m.onload=()=>k(m.naturalWidth>60&&m.naturalHeight>60?u:null);m.onerror=()=>k(null);m.src=u}),7000);
