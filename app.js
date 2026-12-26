@@ -250,7 +250,7 @@ const via=u=>fetch(VIA+u).catch(e=>{viaKo++;throw e}).then(async r=>{if(!r.ok){v
 const viaJson=async u=>JSON.parse(await via(u));
 const flip=a=>{const p=a.replace(/<.*?>/g,'').split(',').map(x=>x.trim());return p.length>1&&p[1]?p[1]+' '+p[0]:p[0]};
 const plain=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
-const sbnRec=x=>{const[t,resp='']=x.titolo.replace(/\*/g,'').split(' / '),pu=(x.pubblicazione||'').split(' ; ').pop(),e=/:\s*([^:]+?)\s*,/.exec(pu);
+const sbnRec=x=>{const[t,resp='']=x.titolo.replace(/[*\u0080-\u009f]/g,'').split(/ \/ ?/),pu=(x.pubblicazione||'').split(' ; ').pop(),e=/:\s*([^:]+?)\s*,/.exec(pu);
   const y=(pu.match(/\d{4}/g)||['']).pop();let a=x.autorePrincipale?flip(x.autorePrincipale):'';
   if(!a&&resp){const m=/^(?:a cura di|di|curated by|edited by|by|testi di)?\s*(?:=\s*edited by\s*)?([^;=\[]+)/i.exec(resp);a=m?m[1].trim().replace(/,\s*/g,' & ').replace(/\s+e\s+(?=[A-Z])/g,' & '):''}
   return{id:x.codiceIdentificativo||'',titolo:t.replace(/\s+:\s+/g,'. ').replace(/\s*=.*$/,'').trim(),autore:a,editore:(e?e[1]:'').replace(/[\[\]]/g,'').replace(/^(A\.|G\.) (?=Mondadori|Einaudi)/,''),anno:y,isbn:isbnOk(x.isbn),stampa:/stampa/i.test(x.tipo||'')&&x.livello==='Monografia'}};
@@ -295,7 +295,7 @@ async(q,p)=>{const t=await via(`https://www.hoepli.it/cerca/libri.aspx?query=${e
   const re=/\[!\[Image \d+: Copertina\]\((\S+?)\)\]\(https:\/\/www\.hoepli\.it\/libro\/[^\/]+\/(\d{13})\.html\)\s*\*\*\[[^\n]*?\]\(\S+ "([^\n]*?)"\)\*\*\s*([^\[\n]*)/g;let m;
   while(m=re.exec(t))if(/^97[89]/.test(m[2]))o.push({isbn:m[2],titolo:cap(m[3].trim()).replace(/\.? ediz\. (illustrata|a colori|italiana)\.?$/i,''),autore:names(m[4]),grezzo:true,img:/ndBig/.test(m[1])?'':m[1]});return o},
 async(q,p)=>{const d=await viaJson(`${SBN}search.json?any=${encodeURIComponent(plain(q))}&type=0&start=${(p-1)*20}&rows=20`);return(d.briefRecords||[]).map(sbnRec).filter(x=>x.stampa&&x.titolo)},
-async(q,p)=>{const d=await get(`${OL}/search.json?q=${encodeURIComponent(q)}&limit=12&page=${p}&lang=it&fields=author_name,editions,editions.title,editions.isbn,editions.publisher,editions.publish_date,editions.cover_i,editions.language`);
+async(q,p)=>{const d=await get(`${OL}/search.json?q=${encodeURIComponent(q)}&limit=12&page=${p}&lang=it&fields=key,title,author_name,editions,editions.key,editions.title,editions.isbn,editions.publisher,editions.publish_date,editions.cover_i,editions.language`);
   return(d?.docs||[]).map(x=>{const e=x.editions?.docs?.[0];return e&&{titolo:e.title||'',autore:(x.author_name||[]).slice(0,3).join(' & '),editore:e.publisher?.[0]||'',anno:(String(e.publish_date?.[0]||'').match(/\d{4}/)||[''])[0],isbn:(e.isbn||[]).map(isbnOk).find(Boolean)||'',lingua:LN[e.language?.[0]]||'',img:e.cover_i>0?cv(e.cover_i,'M'):''}}).filter(x=>x&&x.titolo)}];
 const hunt=async(q,more)=>{if(!more)H={q,l:[],p:0,more:false,run:H.run};const me=++H.run,p=H.p+1;viaKo=0;stopCam();if(!more)render();msg(wait('Cerco nei cataloghi…'));
   const R=await Promise.all(SEEK.map(f=>wait0(f(q,p),13000)));if(me!==H.run)return;
