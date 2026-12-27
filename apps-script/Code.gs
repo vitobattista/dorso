@@ -19,7 +19,7 @@ const CARTELLA = 'Dorso';
 const FILE = 'libreria.csv';
 const INTESTAZIONE = 'isbn,titolo,autore,editore,anno,pagine,categoria,categoria_origine,stato,voto,data_acquisto,prezzo,posizione,lingua,altezza_cm,colore,note,copertina,id,modificato\r\n';
 
-const API_ = { entra: entra, leggiCsv: leggiCsv, scriviCsv: scriviCsv, leggi: leggi, immagine: immagine };
+const API_ = { entra: entra, leggiCsv: leggiCsv, scriviCsv: scriviCsv, leggi: leggi, immagine: immagine, salvaCopertina: salvaCopertina, copertina: copertina };
 
 function doPost(e) {
   let req;
@@ -65,6 +65,7 @@ function drive_(method, url, opts) {
   const p = { method: method, muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } };
   if (opts.json) { p.contentType = 'application/json'; p.payload = JSON.stringify(opts.json); }
   if (opts.testo !== undefined) { p.contentType = 'text/csv; charset=UTF-8'; p.payload = Utilities.newBlob(opts.testo, 'text/csv').getBytes(); }
+  if (opts.byte) { p.contentType = 'image/jpeg'; p.payload = opts.byte; }
   const r = UrlFetchApp.fetch(url, p);
   if (r.getResponseCode() >= 300) throw new Error('Google Drive (' + r.getResponseCode() + '): ' + r.getContentText().slice(0, 200));
   return opts.raw ? r : JSON.parse(r.getContentText() || '{}');
@@ -122,6 +123,31 @@ function scriviCsv(csv, rev) {
     drive_('patch', UPLOAD + '/' + id + '?uploadType=media', { testo: csv });
     return { rev: versione_(id) };
   });
+}
+
+/* ---------- copertine caricate dall'app: Dorso/copertine/up-….jpg ---------- */
+function cartellaCopertine_() { return trova_('COPERTINE_ID', 'copertine', 'application/vnd.google-apps.folder', cartella_()); }
+function idCopertina_(codice, padre) {
+  if (!/^up-[A-Za-z0-9]{6,40}$/.test(codice)) throw new Error('Copertina non valida.');
+  const q = "name='" + codice + ".jpg' and trashed=false and '" + padre + "' in parents";
+  const l = drive_('get', DRIVE + '?fields=files(id)&pageSize=1&q=' + encodeURIComponent(q)).files || [];
+  return l.length ? l[0].id : '';
+}
+function salvaCopertina(codice, dati) {
+  const m = /^data:image\/jpeg;base64,([A-Za-z0-9+\/=]+)$/.exec(String(dati || ''));
+  if (!m || m[1].length > 3000000) throw new Error('Immagine non valida.');
+  return conBlocco_(function () {
+    const padre = cartellaCopertine_();
+    let id = idCopertina_(codice, padre);
+    if (!id) id = drive_('post', DRIVE + '?fields=id', { json: { name: codice + '.jpg', mimeType: 'image/jpeg', parents: [padre] } }).id;
+    drive_('patch', UPLOAD + '/' + id + '?uploadType=media', { byte: Utilities.base64Decode(m[1]) });
+    return true;
+  });
+}
+function copertina(codice) {
+  const id = conBlocco_(function () { return idCopertina_(codice, cartellaCopertine_()); });
+  if (!id) return '';
+  return 'data:image/jpeg;base64,' + Utilities.base64Encode(drive_('get', DRIVE + '/' + id + '?alt=media', { raw: true }).getBlob().getBytes());
 }
 
 /** Catalogo SBN: non accetta richieste dirette da altri siti. */

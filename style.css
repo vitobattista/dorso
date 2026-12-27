@@ -42,12 +42,12 @@ box-shadow:inset 0 0 0 .5px light-dark(#ffffffcc,#ffffff26),inset 0 1px 1px ligh
 @media(max-width:899.9px){#fil{position:absolute;z-index:7;left:14px;right:14px;bottom:calc(92px + env(safe-area-inset-bottom,0px));padding:20px 18px;border-radius:30px;display:grid;gap:16px;max-height:calc(100% - 180px);overflow:auto;background:var(--card);box-shadow:0 0 0 .5px light-dark(#0002,#fff2),0 12px 40px #0003}
 #fil h2{width:100%}#fil .ch{font-size:14px;padding:0 10px}#fil .cs{gap:5px}#fil sup{margin-left:2px}#fil .cat .cs{flex-wrap:nowrap;overflow-x:auto;margin:0 -18px;padding:0 18px;scrollbar-width:none;width:calc(100% + 36px);flex:none}#fil .cs::-webkit-scrollbar{display:none}}
 
-/* mensole: bianco su bianco, sottili, con un'ombra leggera sotto */
-#sh{padding:22px var(--p) 0;--k:4.45px}
-.mensola{position:relative;display:flex;align-items:flex-end;padding:24px 4px var(--sh)}
-.mensola::after{content:"";position:absolute;left:0;right:0;bottom:0;height:var(--sh);border-radius:1px;background:linear-gradient(light-dark(#fff,#3a3a3d),light-dark(#f1f1f3,#2c2c2f));
-box-shadow:0 0 0 .5px light-dark(#00000012,#ffffff14),0 1px 1px light-dark(#0000000f,#000),0 8px 11px -3px light-dark(#00000036,#000)}
-.gr{font-size:18px;padding:26px 0 0}.gr+.mensola{padding-top:14px}.none{padding:50px 0 20px;font-size:17px;color:var(--mut)}#sh>.btn{margin-top:26px}#foot{padding-top:26px}
+/* mensole: bianco su bianco, tutte alla stessa distanza, con la sola ombra sotto */
+#sh{padding:10px var(--p) 0;--k:4.45px;--aria:26px}
+.mensola{position:relative;display:flex;align-items:flex-end;height:calc(var(--alt)*var(--k) + var(--aria) + var(--sh));padding:0 4px var(--sh)}
+.mensola::after{content:"";position:absolute;left:0;right:0;bottom:0;height:var(--sh);border-radius:1px;background:light-dark(#fff,#2c2c2f)}
+.mensola::before{content:"";position:absolute;left:0;right:0;top:100%;height:13px;pointer-events:none;background:linear-gradient(light-dark(#0000002b,#000000e0),light-dark(#00000012,#00000080) 35%,#0000);-webkit-mask:linear-gradient(90deg,#0000,#000 14px calc(100% - 14px),#0000);mask:linear-gradient(90deg,#0000,#000 14px calc(100% - 14px),#0000)}
+.gruppi{--aria:62px!important}.gr{position:absolute;left:0;top:22px;font-size:18px}.none{padding:50px 0 20px;font-size:17px;color:var(--mut)}#sh>.btn{margin-top:26px}#foot{padding-top:26px}
 .bk{position:relative;flex:none;height:calc(var(--cm)*var(--k));width:calc(var(--cm)*var(--r)*var(--k));transition:transform .28s var(--calma);transform-origin:50% 100%}
 .dorsi .bk{width:calc(var(--w)*var(--k))}.bk.out{visibility:hidden}@media(hover:hover){.bk:hover{transform:translateY(-6px)}}
 .do{position:absolute;inset:0;background:var(--b);color:var(--i);overflow:hidden;border-radius:1.5px;box-shadow:inset 0 0 0 .5px light-dark(#0000002e,#ffffff2e);display:flex;align-items:center;justify-content:flex-end;writing-mode:vertical-rl;padding:calc(1*var(--k)) 0;font-weight:600}
@@ -171,10 +171,10 @@ input[type=search]{appearance:none;-webkit-appearance:none}
 #pz{flex:2 1 170px;min-height:50px;border:1.5px dashed var(--mut);border-radius:25px;display:grid;place-items:center;text-align:center;padding:8px 14px;font-size:15px;color:var(--mut);caret-color:transparent;-webkit-user-select:text;user-select:text}
 
 @media(min-width:900px){
-#app{--p:32px;--sh:6px}#sh{--k:6.5px}#main{padding-bottom:80px}.hd{top:18px}
+#app{--p:32px;--sh:6px}#sh{--k:6.5px;--aria:34px}#main{padding-bottom:80px}.hd{top:18px}
 .hero{padding-top:112px;grid-template-columns:1fr 1fr;align-items:end;gap:40px}.hero h1{font-size:76px}.hero p{font-size:19px}
 #fil{display:grid;gap:12px;padding:20px var(--p) 0}#fil div{flex-wrap:nowrap}#fil h2{width:84px;flex:none;line-height:40px}
-.mensola{padding:30px 8px var(--sh)}
+.mensola{padding:0 8px var(--sh)}
 #pan{touch-action:auto}#in{grid-template-columns:44px 330px minmax(0,1fr) 44px;gap:0 40px;align-items:center;padding:78px var(--p) 34px;min-height:470px}
 #slot{justify-self:center;align-self:center}#txt{display:grid;gap:16px;max-width:720px;animation:giu .5s .12s both var(--calma)}#txt>*{animation:none}#txt h2{font-size:38px}#txt h2.lun{font-size:30px}.au{font-size:19px}
 dl{gap:12px 30px}#in>.ar{display:grid;background:none!important;width:48px;height:48px}.act .ar{display:none}.act{flex-wrap:wrap}.act .btn.p{flex:none;padding:0 20px}.act .btn{min-height:46px;font-size:15px}

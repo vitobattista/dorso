@@ -1,9 +1,9 @@
 /* Dorso: cache per aprire l'app anche senza rete.
    Dopo ogni modifica ai file aumenta VERSION (es. dorso-v2): così l'iPhone scarica la versione nuova.
    File dell'app: prima la rete, poi la copia salvata. */
-const VERSION = 'dorso-v12';
+const VERSION = 'dorso-v13';
 const SHELL = ['./', './index.html', './style.css', './config.js', './app.js', './manifest.webmanifest',
-  './icons/apple-touch-icon.png', './icons/icona-192.png', './icons/icona-512.png', './icons/favicon-32.png'];
+  './icons/apple-touch-icon.png', './icons/icona-192.png', './icons/icona-512.png', './icons/pallino.svg'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
