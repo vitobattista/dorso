@@ -1,7 +1,7 @@
 /* Dorso: cache per aprire l'app anche senza rete.
    Dopo ogni modifica ai file aumenta VERSION (es. dorso-v2): così l'iPhone scarica la versione nuova.
    File dell'app: prima la rete, poi la copia salvata. */
-const VERSION = 'dorso-v15';
+const VERSION = 'dorso-v16';
 const SHELL = ['./', './index.html', './style.css', './config.js', './app.js', './manifest.webmanifest',
   './icons/apple-touch-icon.png', './icons/icona-192.png', './icons/icona-512.png', './icons/pallino.svg'];
 
