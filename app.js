@@ -198,7 +198,7 @@ const conta=()=>{const e=$('#cnt');if(!e)return;const T=S.rac||S.tes||'Libreria'
   else{const a=[['da_leggere','da leggere'],['in_lettura','in lettura']].filter(x=>g(x[0])).map(([s,t])=>`<button data-sg="st" data-k="${s}">${g(s)} ${t}</button>`);e.innerHTML=`${quanti(all())}${a.length?', '+a.join(' e '):''}.`}};
 /* il menu scende e spinge giù tutto il resto della stessa altezza */
 const menu=o=>{const m=$('#men');if(o)m.innerHTML=[['libreria','Libreria'],['scansiona','Aggiungi'],['raccolte','Raccolte'],['categorie','Categorie'],['posizioni','Posizioni'],['csv','File CSV']].map(([v,t])=>`<button data-v="${v}" ${S.v===v?'aria-current="page"':''}>${t}</button>`).join('')+(SY.token?'<button class="sm" data-a="esci">Esci</button>':'');
-  m.classList.toggle('open',o);m.inert=!o;$('#app').style.setProperty('--giu',o?m.offsetHeight+'px':'0px');$('#main').inert=$('#bar').inert=o;$('#pan').inert=o||!S.sel;$('#uni').inert=o||!U.on;const b=$('#mb');b.textContent=o?'Chiudi':'Menu';b.setAttribute('aria-expanded',o)};
+  m.classList.toggle('open',o);m.inert=!o;$('#app').style.setProperty('--giu',o?m.offsetHeight+'px':'0px');$('#main').inert=o||!!S.sel;$('#bar').inert=o;$('#pan').inert=o||!S.sel;$('#uni').inert=o||!U.on;const b=$('#mb');b.textContent=o?'Chiudi':'Menu';b.setAttribute('aria-expanded',o)};
 /* ricerca nei cataloghi: H.l sono i risultati, H.p la pagina */
 let H={q:'',l:[],p:0,more:false,run:0,n:0};
 const opKey=b=>plain((b.titolo||'').split(/\.\s/)[0])+'|'+plain(sur(b.autore||'')||'');
@@ -279,25 +279,25 @@ const azioni=b=>`<button class="btn" data-a="edit">Modifica</button>${web||sampl
 const LING={it:'Italiano',en:'Inglese',fr:'Francese',de:'Tedesco',es:'Spagnolo'};
 const detail=b=>{const mob=!desk.matches,A=(d,l)=>`<button class="ar" data-a="${d}" aria-label="${l}">${ic(d==='prev'?'sx':'dx')}</button>`,H=mob?168:330,m=mob?148:300;let h=H,w=H*rapporto(b);if(w>m){h=m/rapporto(b);w=m}
   const dl=[['Editore',b.editore],['Anno',b.anno],['Pagine',b.pagine],['Altezza',b.altezza_cm&&b.altezza_cm.replace('.',',')+' cm'],['Lingua',LING[b.lingua]||b.lingua],...(mob?[]:[['Acquistato',b.data_acquisto.split('-').reverse().join('.')],['ISBN',b.isbn]])].filter(x=>x[1]);
-  return A('prev','Libro precedente')+`<div id="slot" style="width:${w.toFixed(1)}px;height:${h.toFixed(1)}px"></div><div id="txt" class="det" data-id="${b.id}"><div class="hh"><h2 tabindex="-1" class="${b.titolo.length>38?'lun':''}">${E(nome(b))}</h2>${b.autore?`<p class="au">${E(b.autore)}</p>`:''}</div>
+  return A('prev','Libro precedente')+`<div id="slot" class="${b.numero?'riv':''}" style="${vars(b)};width:${w.toFixed(1)}px;height:${h.toFixed(1)}px">${cover(b)}</div><div id="txt" class="det" data-id="${b.id}"><div class="hh"><h2 tabindex="-1" class="${b.titolo.length>38?'lun':''}">${E(nome(b))}</h2>${b.autore?`<p class="au">${E(b.autore)}</p>`:''}</div>
   <div class="tags"><label class="tag"><select id="dst" aria-label="Stato di lettura">${Object.entries(ST1).map(([k,l])=>`<option value="${k}" ${b.stato===k?'selected':''}>${l}</option>`).join('')}</select></label><label class="tag"><select id="dcat" aria-label="Categoria">${copts(b.categoria)}</select></label><button class="tag" data-a="pos">${ic('box')}${E(b.posizione||'Dove si trova?')}</button><button class="tag" data-a="racs">${racIn(b).length?E(racIn(b).length>2?racIn(b).slice(0,2).join(', ')+' +'+(racIn(b).length-2):racIn(b).join(', ')):ic('plus')+'Raccolta'}</button></div>
   ${dl.length?`<dl>${dl.map(([a,c])=>`<div><dt>${a}</dt><dd>${E(c)}</dd></div>`).join('')}</dl>`:''}
   <div class="stars" role="group" aria-label="Voto">${[1,2,3,4,5].map(n=>`<button data-r="${n}" class="${n<=+b.voto?'y':''}" aria-label="${n} su 5" aria-pressed="${n===+b.voto}">${ic('star')}</button>`).join('')}</div>
   ${mob?'':`<textarea id="dnote" rows="1" placeholder="Scrivi una nota" aria-label="Note">${E(b.note)}</textarea>`}
-  <div class="act">${A('prev','Libro precedente')}<button class="btn p" data-a="close">Rimettilo a posto</button>${mob?`<button class="ar" data-a="altro" aria-label="Altro: note, modifica, copertina, rimuovi">${ic('piu')}</button>`:azioni(b)}${A('next','Libro successivo')}</div></div>`+A('next','Libro successivo')};
+  <div class="act">${A('prev','Libro precedente')}${mob?'<button class="btn w" data-a="altro">Note e modifiche</button>':azioni(b)}${A('next','Libro successivo')}</div></div>`+A('next','Libro successivo')};
 const copts=c=>{const s=[...new Set([...BASE,...cats().map(x=>x[0])])].filter(x=>x!==NOCAT).sort((a,b)=>a.localeCompare(b,'it'));if(c&&!s.includes(c))s.push(c);return`<option value="">${NOCAT}</option>${s.map(x=>`<option ${x===c?'selected':''}>${E(x)}</option>`).join('')}<option value="+">Nuova categoria…</option>`};
 
 /* ---------- mensole ---------- */
-let RT={},list=[],ex=0,rtT=0;try{RT=JSON.parse(localStorage.dorso_prop||'{}')}catch{}
+let RT={},list=[],rtT=0;try{RT=JSON.parse(localStorage.dorso_prop||'{}')}catch{}
 const rapporto=b=>b.copertina&&!broken.has(b.copertina)&&RT[b.copertina]||(riv(b)?.77:.69);
 /* ogni copertina caricata dice le sue proporzioni: le ricordo e risistemo la mensola */
-const misura=(c,v)=>{v=Math.max(.45,Math.min(1.6,+v.toFixed(3)));if(Math.abs((RT[c]||0)-v)<.004)return;RT[c]=v;clearTimeout(rtT);rtT=setTimeout(()=>{try{localStorage.dorso_prop=JSON.stringify(RT)}catch{}if($('#sh')&&S.mode!=='elenco'&&!S.sel)stendi()},350)};
+const misura=(c,v)=>{v=Math.max(.45,Math.min(1.6,+v.toFixed(3)));if(Math.abs((RT[c]||0)-v)<.004)return;RT[c]=v;clearTimeout(rtT);rtT=setTimeout(()=>{try{localStorage.dorso_prop=JSON.stringify(RT)}catch{}if($('#sh')&&S.mode!=='elenco')stendi()},350)};
 const vars=(b,l=look(b))=>`${css(b,l)};--r:${rapporto(b)}`;
 const nodi=new Map();
 const libro=b=>{const d=S.mode==='dorsi',l=look(b),k=[d,b.titolo,b.numero,b.autore,b.colore,b.copertina,b.lingua,l.cm,l.w,rapporto(b),!!src(b.copertina)].join('|');let n=nodi.get(b.id);
   if(!n||n.k!==k){const e=document.createElement('button');e.className='bk'+(b.numero?' riv':'');e.dataset.b=b.id;e.style.cssText=vars(b,l);e.setAttribute('aria-label',[nome(b),b.autore].filter(Boolean).join(', '));e.innerHTML=d?`<span class="do ${b.lingua==='it'?'it':''} ${l.two?'two':''}"><span>${E(l.t)}</span></span>`:cover(b,l);nodi.set(b.id,n={k,e})}
-  n.e.classList.toggle('out',b.id===S.sel);return n.e};
-const stendi=()=>{const sh=$('#sh');if(!sh)return;list=view();sh.style.marginTop=S.sel?ex+'px':'';const giu='';
+  return n.e};
+const stendi=()=>{const sh=$('#sh');if(!sh)return;list=view();const giu='';
   if(!list.length){sh.innerHTML=`<p class="none">Nessun titolo corrisponde.</p>${giu}`;return}
   if(S.mode==='elenco'){sh.innerHTML=`<div class="lst" style="max-width:900px;margin-bottom:20px">${list.map(row).join('')}</div>${giu}`;return}
   const cs=getComputedStyle(sh),k=parseFloat(cs.getPropertyValue('--k')),mob=!desk.matches,d=S.mode==='dorsi',W=sh.clientWidth-parseFloat(cs.paddingLeft)*2-(mob?8:16),g=d?2:mob?9:22,F=document.createDocumentFragment();
@@ -308,27 +308,18 @@ const stendi=()=>{const sh=$('#sh');if(!sh)return;list=view();sh.style.marginTop
     R.forEach(([r,s],i)=>{const f=(W-s)/Math.max(1,r.length-1),e=document.createElement('div');e.className='mensola';e.style.gap=(d?g:i===R.length-1?Math.min(f,g*1.4):f).toFixed(1)+'px';e.append(...r.map(libro));if(t&&!i)e.insertAdjacentHTML('afterbegin',`<h2 class="gr">${E(t)}<sup>${l.length}</sup></h2>`);F.append(e)})}
   sh.className=(d?'dorsi ':'')+(gruppi[0][0]?'gruppi':'');sh.replaceChildren(F);if(giu)sh.insertAdjacentHTML('beforeend',giu)};
 
-/* ---------- il libro esce dalla mensola e ci torna ---------- */
-const voli=new Map(),box=e=>{const r=e.getBoundingClientRect(),w=$('#app').getBoundingClientRect();return{x:r.left-w.left,y:r.top-w.top,w:r.width,h:r.height}};
-const bk=id=>$(`#sh .bk[data-b="${CSS.escape(id)}"]`),tf=(f,t,rot=0)=>`translate(${f.x-t.x}px,${f.y-t.y}px) scale(${f.w/t.w},${f.h/t.h}) rotate(${rot}deg)`;
-const meta=(a,t)=>({x:(a.x+t.x)/2,y:(a.y+t.y)/2-10,w:(a.w+t.w)/2,h:(a.h+t.h)/2}),EZ=()=>({duration:calmo.matches?0:620,easing:'cubic-bezier(.3,.75,.2,1)',fill:'both'});
-const slot=()=>{let e=$('#slot'),x=0,y=0;const w=e.offsetWidth,h=e.offsetHeight,P=$('#pan');while(e&&e!==P){x+=e.offsetLeft;y+=e.offsetTop;e=e.offsetParent}return{x,y,w,h}};
-const posa=(b,to)=>{voli.get(b.id)?.remove();const f=document.createElement('div');f.className='fly'+(b.numero?' riv':'');f.style.cssText=vars(b)+`;left:${to.x}px;top:${to.y}px;width:${to.w}px;height:${to.h}px`;f.innerHTML=cover(b);$('#app').append(f);voli.set(b.id,f);f._t=to;return f};
-const esce=(b,da)=>{const to=slot(),f=posa(b,to);f.animate(da?[{transform:tf(da,to)},{transform:tf(meta(da,to),to,-2.5),offset:.45},{transform:'none'}]:[{opacity:0,transform:'translateY(-60px)'},{opacity:1,transform:'none'}],EZ())};
-const torna=id=>{const f=voli.get(id),e=bk(id);voli.delete(id);if(!f)return e?.classList.remove('out');f.style.zIndex=9;
-  const to=e&&box(e),a=f.animate(to?[{transform:'none'},{transform:tf(meta(to,f._t),f._t,2),offset:.5},{transform:tf(to,f._t)}]:[{opacity:1},{opacity:0,transform:'translateY(-60px)'}],EZ());
-  a.onfinish=()=>{f.remove();if(S.sel!==id)bk(id)?.classList.remove('out')}};
-const muovi=fn=>{const sh=$('#sh');if(!sh)return fn();const a=box(sh).y;fn();const d=a-box(sh).y;return()=>{if(d&&!calmo.matches)$('#inn').animate([{transform:`translateY(${d}px)`},{transform:'none'}],EZ())}};
-/* la mensola del libro scelto resta visibile sotto il pannello */
-const inquadra=e=>{const sh=$('#sh'),M=$('#main');ex=0;sh.style.marginTop='0px';const top=$('#pan').offsetHeight+20,H=$('#app').clientHeight,r=box(e),d=top-r.y;
-  if(d>0){const s=Math.min(M.scrollTop,d);M.scrollTop-=s;ex=d-s;sh.style.marginTop=ex+'px'}else if(r.y+r.h>H-24)M.scrollTop+=Math.min(r.y+r.h-H+24,-d)};
+/* ---------- la scheda scende dall'alto e spinge giù tutto il resto della sua altezza ---------- */
+const box=e=>{const r=e.getBoundingClientRect(),w=$('#app').getBoundingClientRect();return{x:r.left-w.left,y:r.top-w.top,w:r.width,h:r.height}};
+const bk=id=>$(`#sh .bk[data-b="${CSS.escape(id)}"]`);
+const spinta=()=>$('#app').style.setProperty('--sch',S.sel?$('#pan').offsetHeight+'px':'0px');
+new ResizeObserver(spinta).observe($('#pan'));
 const riempi=b=>{$('#pan').style.setProperty('--t',b.colore);$('#in').innerHTML=detail(b)};
-const apriLibro=id=>{const b=books.get(id);if(!b||id===S.sel)return;const old=S.sel,e=bk(id),da=e&&box(e);S.sel=id;if(S.fil){S.fil=false;tools()}
-  riempi(b);e?.classList.add('out');const va=e&&muovi(()=>inquadra(e));if(old)torna(old);va?.();esce(b,da);
-  const P=$('#pan');P.inert=false;P.classList.add('open');$('#bar').classList.add('dn');$('#txt h2').focus({preventScroll:true})};
-const chiudi=()=>{const id=S.sel;if(!id)return;S.sel='';const P=$('#pan');P.classList.remove('open');P.inert=true;$('#bar').classList.remove('dn');const va=muovi(()=>{ex=0;const s=$('#sh');if(s)s.style.marginTop=''});torna(id);va?.();bk(id)?.focus({preventScroll:true})};
-/* chiusura senza animazione, quando sotto cambia tutto */
-const subito=()=>{voli.clear();$$('.fly').forEach(f=>f.remove());if(S.sel)nodi.get(S.sel)?.e.classList.remove('out');S.sel='';ex=0;const P=$('#pan');P.classList.remove('open');P.inert=true;$('#bar').classList.remove('dn');const s=$('#sh');if(s)s.style.marginTop=''};
+const aperta=o=>{const P=$('#pan');P.classList.toggle('open',o);P.inert=!o;$('#main').inert=o;$('#bar').classList.toggle('dn',o);spinta()};
+const apriLibro=id=>{const b=books.get(id);if(!b||id===S.sel)return;const old=S.sel;S.sel=id;if(S.fil){S.fil='';tools()}
+  riempi(b);if(old&&!calmo.matches)$('#slot').animate([{opacity:0},{opacity:1}],{duration:260,easing:'ease-out'});aperta(true);$('#txt h2').focus({preventScroll:true})};
+const chiudi=()=>{const id=S.sel;if(!id)return;S.sel='';aperta(false);bk(id)?.focus({preventScroll:true})};
+/* chiusura quando sotto cambia tutto */
+const subito=()=>{S.sel='';aperta(false)};
 const select=id=>id===S.sel?chiudi():apriLibro(id);
 const passo=d=>{const i=list.findIndex(b=>b.id===S.sel);if(list.length>1)apriLibro(list[(i+d+list.length)%list.length].id)};
 const mostra=id=>{pulisci();go('libreria');const e=bk(id);if(e){const M=$('#main');M.scrollTop+=box(e).y-M.clientHeight*.6}select(id)};
@@ -336,7 +327,7 @@ const mostra=id=>{pulisci();go('libreria');const e=bk(id);if(e){const M=$('#main
 let shown='';
 const render=()=>{if(!ready)return;SY.redo=false;const M=$('#main'),top=M.scrollTop,k=S.v;if(S.v!=='scansiona')stopCam();if(S.sel&&!books.has(S.sel))subito();
   M.innerHTML=V[S.v]();if(S.v==='libreria'&&books.size){stendi();conta()}tools();M.scrollTop=k===shown?top:0;shown=k;placeDetail()};
-const placeDetail=()=>{const b=books.get(S.sel);if(!b||!$('#pan').classList.contains('open'))return;riempi(b);posa(b,slot())};
+const placeDetail=()=>{const b=books.get(S.sel);if(!b||!$('#pan').classList.contains('open'))return;riempi(b)};
 
 /* ---------- raccolte: scelta dei libri e scelta dalla scheda ---------- */
 let RC=null;
@@ -572,7 +563,9 @@ const autocat=async btn=>{const l=all().filter(b=>!b.categoria).slice(0,60);let 
 /* ---------- eventi ---------- */
 const cur=()=>books.get(S.sel);
 const saveNote=()=>{const t=$('#dnote'),b=t&&books.get(t.closest('.det').dataset.id);if(b&&t.value!==b.note)upd(b,{note:t.value})};
-document.addEventListener('click',async e=>{if($('#men').classList.contains('open')&&!$('#dlg').open&&!e.target.closest('#men,.hd,#toast'))return menu(false);if(S.fil&&!desk.matches&&!e.target.closest('#fil,#bar,.hd,.tk,[data-a=reset],#toast,dialog')){S.fil='';return tools()}const t=e.target.closest('button,[data-b]');if(!t)return;const d=t.dataset;
+document.addEventListener('click',async e=>{if($('#men').classList.contains('open')&&!$('#dlg').open&&!e.target.closest('#men,.hd,#toast'))return menu(false);
+  if(S.sel&&!$('#dlg').open&&e.target.isConnected&&!e.target.closest('#pan,#men,.hd,#toast,dialog')){saveNote();return chiudi()}
+  if(S.fil&&!desk.matches&&!e.target.closest('#fil,#bar,.hd,.tk,[data-a=reset],#toast,dialog')){S.fil='';return tools()}const t=e.target.closest('button,[data-b]');if(!t)return;const d=t.dataset;
   if(t.id==='live')return startCam();
   if(d.b){saveNote();return S.v==='libreria'&&!U.on?select(d.b):mostra(d.b)}
   if('hit'in d)return pickHit(+d.hit,t);
