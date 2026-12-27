@@ -1,6 +1,6 @@
 # Dorso
 
-Web app per la mia libreria di casa: i libri fisici come dorsi su uno scaffale. Si aggiungono con il codice a barre o l'ISBN, si dividono in categorie (automatiche, modificabili a mano) e si importano o esportano in CSV. Aspetto minimale, stile iOS 27.
+Web app per la mia libreria di casa: i libri fisici su mensole bianche, di copertina o di dorso. Si aggiungono con il codice a barre o l'ISBN, si dividono in categorie (automatiche, modificabili a mano) e si importano o esportano in CSV. Aspetto minimale, stile iOS 27.
 
 ## Come funziona
 
@@ -13,7 +13,9 @@ Web app per la mia libreria di casa: i libri fisici come dorsi su uno scaffale. 
 - **Accesso:** come in Silksong Tracker, con nome utente GitHub e token (`ghp_…`), che il Portachiavi iCloud salva e compila. Il sito è pubblico ma senza accesso non mostra nessun libro. Basta un token senza permessi: serve solo a dimostrare chi sono.
 - **Dati:** il file `Dorso/libreria.csv` nel mio Google Drive, letto e scritto dal ponte `apps-script/Code.gs`. Il ponte chiede a GitHub di chi è il token e risponde solo al mio account. Nel repository non c'è nessun libro.
 - **Sincronizzazione:** ogni modifica parte dopo un istante; all'apertura e al ritorno sull'app si scarica il file. Se lo stesso libro cambia su due dispositivi vince la modifica più recente. Senza rete si lavora in locale e si invia dopo. Se dal file spariscono all'improvviso più di metà dei libri, l'app si ferma e chiede cosa fare.
+- **Mensole:** copertine in proporzione all'altezza reale e al formato dell'immagine. Toccando un libro, la copertina esce dalla mensola e la scheda scende dall'alto. Vista, stato, categoria, posizione e ordine sono in Filtri.
 - **Dorsi:** un solo colore, preso dalla copertina, e il solo titolo nel carattere dell'interfaccia (SF).
+- **Posizioni:** `Scatola 4` oppure `Scaffale A, mensola 2, sinistra`, con le mensole contate dall'alto. In Aggiungi si indica una volta la scatola che si sta riempiendo e vale per tutti i libri che seguono, anche per quelli già in libreria quando si riscansionano. In Menu → Posizioni si sposta tutto il contenuto di una scatola in un colpo.
 
 ## File
 
@@ -35,6 +37,7 @@ icons/                  icone; icona-1024.png è l'originale
 - `stato`: `da_leggere`, `in_lettura`, `letto`
 - `categoria_origine`: `auto` o `manuale`
 - `altezza_cm` e `pagine` decidono altezza e spessore del dorso
+- `posizione`: `Scatola N`, `Scaffale X, mensola N, sinistra|centro|destra` oppure testo libero
 - `copertina`: indirizzo dell'immagine
 - `id` e `modificato`: li gestisce l'app; in una riga scritta a mano si lasciano vuoti
 

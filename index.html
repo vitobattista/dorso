@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="it"><head><meta charset="utf-8">
 <title>Dorso, la mia libreria</title>
-<meta name="claude:search" content="Catalogo personale dei libri fisici, mostrati come dorsi su uno scaffale digitale. Si aggiungono libri con il codice a barre o l'ISBN, si categorizzano in automatico o a mano, si segna lo stato di lettura e si importa o esporta un CSV. Aspetto minimale in stile iOS, simile a Libib, BookBuddy e altre app da libreria di casa.">
+<meta name="claude:search" content="Catalogo personale dei libri fisici, mostrati come copertine o dorsi su mensole digitali. Si aggiungono libri con il codice a barre o l'ISBN, si categorizzano in automatico o a mano, si segna lo stato di lettura e si importa o esporta un CSV. Aspetto minimale in stile iOS, simile a Libib, BookBuddy e altre app da libreria di casa.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="La mia libreria di casa come scaffale di dorsi.">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#fbfbfc" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0b0c" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Dorso">
@@ -18,11 +18,12 @@
 <style>body{padding-top:env(safe-area-inset-top,0px)}</style>
 </head><body>
 <div id="app">
-  <aside id="side"></aside>
-  <main id="main"><div class="top"><span></span><h1>Dorso</h1><span></span></div><div class="page"><p class="mut">Apro la libreria…</p></div></main>
-  <aside id="insp" aria-label="Scheda del libro"></aside>
+  <div class="hd"><button class="pill glass" data-a="home">Dorso</button><button class="pill glass" data-a="menu" id="mb" aria-expanded="false">Menu</button></div>
+  <main id="main"><div class="page"><p class="mut">Apro la libreria…</p></div></main>
+  <div id="bar" class="glass" hidden></div>
+  <section id="pan" role="dialog" aria-label="Scheda del libro" inert><button id="cl" data-a="close" aria-label="Rimettilo a posto"><svg class="i" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button><div id="in"></div></section>
+  <nav id="men" aria-label="Menu" inert></nav>
 </div>
-<nav id="tabs" class="glass" aria-label="Sezioni"></nav>
 <div id="toast" class="glass" role="status" hidden></div>
 <dialog id="dlg"></dialog>
 <input type="file" id="fcsv" accept=".csv,.tsv,.txt,text/csv" hidden>
