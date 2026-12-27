@@ -14,7 +14,10 @@ Web app per la mia libreria di casa: i libri fisici su mensole bianche, di coper
 - **Dati:** il file `Dorso/libreria.csv` nel mio Google Drive, letto e scritto dal ponte `apps-script/Code.gs`. Il ponte chiede a GitHub di chi è il token e risponde solo al mio account. Nel repository non c'è nessun libro.
 - **Sincronizzazione:** ogni modifica parte dopo un istante; all'apertura e al ritorno sull'app si scarica il file. Se lo stesso libro cambia su due dispositivi vince la modifica più recente. Senza rete si lavora in locale e si invia dopo. Se dal file spariscono all'improvviso più di metà dei libri, l'app si ferma e chiede cosa fare.
 - **Copertine caricate:** da galleria, fotocamera o file. L'app le riduce, le conserva sul dispositivo e le invia al ponte, che le salva in `Dorso/copertine` su Drive; nel CSV resta solo il codice `up-…`.
-- **Mensole:** copertine in proporzione all'altezza reale e al formato dell'immagine. Toccando un libro, la copertina esce dalla mensola e la scheda scende dall'alto. Vista, stato, categoria, posizione e ordine sono in Filtri.
+- **Ricerca unica:** un solo campo cerca nella libreria e, quando smetto di scrivere, nei cataloghi. Tollera parole a metà e piccoli errori. Autore, editore, categoria, rivista, raccolta, stato e posizione diventano etichette che si sommano. Le edizioni della stessa opera stanno in una riga e si sceglie dalla copertina.
+- **Riviste:** il titolo è la testata, il numero ha la sua colonna. Si aggiungono più numeri insieme (`1044, 1046-1049`), anche scrivendo `domus 1044-1046` nella ricerca. L'app dice quali numeri mancano. Un codice a barre 977 già visto fa riconoscere la testata.
+- **Menu:** scendendo spinge giù tutta l'interfaccia (variabile `--giu`).
+- **Mensole:** copertine in proporzione all'altezza reale e al formato dell'immagine. Toccando un libro, la copertina esce dalla mensola e la scheda scende dall'alto. I tasti Filtra e Ordina sono separati; copertine, dorsi o elenco si scelgono in Ordina.
 - **Dorsi:** un solo colore, preso dalla copertina, e il solo titolo nel carattere dell'interfaccia (SF).
 - **Raccolte:** gruppi di libri con un nome, da Menu → Raccolte o dalla scheda del libro. Un libro può stare in più raccolte; una raccolta esiste finché contiene almeno un libro.
 - **Posizioni:** `Scatola 4` oppure `Scaffale A, mensola 2, sinistra`, con le mensole contate dall'alto. In Aggiungi si indica una volta la scatola che si sta riempiendo e vale per tutti i libri che seguono, anche per quelli già in libreria quando si riscansionano. In Menu → Posizioni si sposta tutto il contenuto di una scatola in un colpo.
@@ -34,12 +37,13 @@ icons/                  icone; icona-1024.png è l'originale
 
 ## Colonne del CSV
 
-`isbn, titolo, autore, editore, anno, pagine, categoria, categoria_origine, stato, voto, data_acquisto, prezzo, posizione, lingua, altezza_cm, colore, note, copertina, raccolte, id, modificato`
+`isbn, titolo, autore, editore, anno, pagine, categoria, categoria_origine, stato, voto, data_acquisto, prezzo, posizione, lingua, altezza_cm, colore, note, copertina, raccolte, numero, id, modificato`
 
 - `stato`: `da_leggere`, `in_lettura`, `letto`
 - `categoria_origine`: `auto` o `manuale`
 - `altezza_cm` e `pagine` decidono altezza e spessore del dorso
 - `posizione`: `Scatola N`, `Scaffale X, mensola N, sinistra|centro|destra` oppure testo libero
+- `numero`: numero della rivista; per i libri resta vuoto
 - `raccolte`: nomi separati da punto e virgola
 - `copertina`: indirizzo dell'immagine
 - `id` e `modificato`: li gestisce l'app; in una riga scritta a mano si lasciano vuoti
