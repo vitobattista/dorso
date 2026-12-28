@@ -19,7 +19,7 @@ box-shadow:inset 0 0 0 .5px light-dark(#ffffffcc,#ffffff26),inset 0 1px 1px ligh
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* struttura */
-#app{position:relative;height:100%;overflow:hidden;isolation:isolate;--p:20px;--sh:5px;--giu:0px;--sch:0px}
+#app{position:relative;height:100%;overflow:hidden;overflow:clip;isolation:isolate;--p:20px;--sh:5px;--giu:0px;--sch:0px}
 #main{position:absolute;inset:0;overflow:hidden auto;padding-bottom:calc(120px + env(safe-area-inset-bottom,0px));overscroll-behavior:contain;scrollbar-width:none;translate:0 calc(var(--giu) + var(--sch));transition:translate .6s var(--calma)}#main::-webkit-scrollbar{display:none}
 .hd{position:absolute;z-index:30;top:14px;left:var(--p);right:var(--p);display:flex;justify-content:space-between;pointer-events:none}.hd>*{pointer-events:auto}
 .pill{min-height:44px;border-radius:99px;padding:0 18px;font-weight:700;letter-spacing:-.01em}
