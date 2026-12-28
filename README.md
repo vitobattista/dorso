@@ -40,6 +40,7 @@ icons/                  icone; icona-1024.png è l'originale
 
 `isbn, titolo, autore, editore, anno, pagine, categoria, categoria_origine, stato, voto, data_acquisto, prezzo, posizione, lingua, altezza_cm, colore, note, copertina, raccolte, numero, id, modificato`
 
+- `voto` e `data_acquisto`: non più usati nell'app; restano nel file per non perdere i valori già presenti
 - `stato`: `da_leggere`, `in_lettura`, `letto`
 - `categoria_origine`: `auto` o `manuale`
 - `altezza_cm` e `pagine` decidono altezza e spessore del dorso
