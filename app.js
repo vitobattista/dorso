@@ -117,9 +117,10 @@ const many=async(list,fn,label)=>{let i=0,ko=0;const n=list.length;await Promise
 /* ---------- aspetto dei libri ---------- */
 const lum=h=>{const c=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2]};
 const ACC=['#ff4b2b','#ffd400','#1557d6','#111111','#ffffff','#17a05d','#ff8fb8','#8ad4f0'];
+/* sullo scaffale nessun libro supera 30 cm: oltre i 28 la crescita rallenta, così un volume enorme (o una misura sbagliata) non allontana tutte le mensole */
 const look=b=>{const h=hash(b.titolo+b.autore+(b.numero||'')),L=lum(b.colore),i=L>.3?'#101010':'#ffffff';
   const A=ACC.filter(a=>Math.abs(lum(a)-L)>.18&&a!==i),a=A[h%A.length]||'#ffd400';
-  const cm=+b.altezza_cm||(HGT[b.categoria]||20.5)+(h%5-2)*.35,w=Math.max(2.5,Math.min(6.4,1.3+(+b.pagine||220)*.0066));
+  const vero=+b.altezza_cm||(HGT[b.categoria]||20.5)+(h%5-2)*.35,cm=vero>28?+Math.min(30,28+(vero-28)*.25).toFixed(2):vero,w=Math.max(2.5,Math.min(6.4,1.3+(+b.pagine||220)*.0066));
   /* dorso: solo il titolo, sempre in SF; una riga se ci sta, altrimenti due */
   const t=b.titolo.split(/[:.]\s/)[0]+(b.numero?' '+b.numero:''),n=t.length,word=Math.max(...t.split(/\s+/).map(x=>x.length)),av=cm-2,cw=.57;let f=Math.min(w*.5,1.75,av/(n*cw)),two=false;
   if(f<1.35&&/\s/.test(t)){const g=Math.min(w*.37,1.6,av/(n*cw*.62),av/(word*cw));if(g>f){two=true;f=g}}
@@ -287,7 +288,8 @@ csv(){const l=all().sort(SORT.titolo[1]),v=l.slice(0,60),T=['titolo','numero','a
 const CK={editore:'Editore',anno:'Anno',pagine:'Pagine',altezza_cm:'Altezza'},manca=b=>Object.keys(CK).filter(k=>!b[k]),incompleti=()=>all().filter(b=>!riv(b)&&manca(b).length).sort(SORT.titolo[1]);
 /* cerco un'edizione alla volta: prima per ISBN (SBN conosce i libri vecchi con il codice a 10 cifre), poi per titolo e autore.
    sicuro=false quando l'edizione va scelta da chi ha il libro in mano. */
-const fisica=t=>({pagine:(/(\d+)\]?\s*p/.exec(t||'')||[])[1]||'',altezza_cm:(/(\d+)(?:\s*x\s*\d+)?\s*cm/.exec(t||'')||[])[1]||''});
+/* per poster e pieghevoli conta il formato chiuso: "51 cm ripieg. a 25 cm" vale 25 */
+const fisica=t=>({pagine:(/(\d+)\]?\s*p/.exec(t||'')||[])[1]||'',altezza_cm:(/ripieg\w*\.?\s*(?:a|in|di)?\s*(\d+)(?:\s*x\s*\d+)?\s*cm/i.exec(t||'')||/(\d+)(?:\s*x\s*\d+)?\s*cm/.exec(t||'')||[])[1]||''});
 const schede=x=>x.map(sbnRec).filter(e=>e.id);
 const intera=async e=>{const y=await wait0(viaJson(`${SBN}full.json?bid=${e.id.replace(/\\/g,'%255C')}`),12000);return{...e,...fisica(y?.descrizioneFisica)}};
 const casa=t=>plain(t||'').split(' ').filter(w=>w.length>3&&!/^(edizioni|editore|editrice|editori|press|libri|books|publishers?|casa|verlag|studio|universit.*)$/.test(w));
@@ -491,7 +493,7 @@ const fromSBN=async i=>{let d=await viaJson(`${SBN}search.json?isbn=${i}`);if(!d
   const b=x[0],f=n=>(d.facetRecords||[]).find(z=>z.facetName===n)?.facetValues||[],lg=f('lingua').map(z=>LN[z[1]]).filter(Boolean);
   const o={...b,lingua:lg.includes(langOf(i))?langOf(i):lg[0]||'',soggetti:f('soggettof').map(z=>z[0]).join(' ')};
   const y=await wait0(viaJson(`${SBN}full.json?bid=${b.id.replace(/\\/g,'%255C')}`),6000);
-  if(y){const p=y.descrizioneFisica||'';o.pagine=(p.match(/(\d+)\s*p/)||[])[1]||'';o.altezza_cm=(p.match(/(\d+)(?:\s*x\s*\d+)?\s*cm/)||[])[1]||'';const w=(y.classificazioneDewey||'').trim();o.categoria=w?(DEWEY.find(z=>z[0].test(w))||[])[1]||'':'';if(/narrativa/i.test(w))o.categoria='Narrativa'}
+  if(y){const p=y.descrizioneFisica||'';o.pagine=(p.match(/(\d+)\s*p/)||[])[1]||'';o.altezza_cm=fisica(p).altezza_cm;const w=(y.classificazioneDewey||'').trim();o.categoria=w?(DEWEY.find(z=>z[0].test(w))||[])[1]||'':'';if(/narrativa/i.test(w))o.categoria='Narrativa'}
   return o};
 const cap=t=>t&&t===t.toUpperCase()?t.toLowerCase().replace(/(^|[.?!]\s+)(\p{L})/gu,(m,a,b)=>a+b.toUpperCase()):t;
 const names=a=>a.split(/\s*[;,]\s*/).map(x=>{x=x.replace(/\(.*$/,'').trim();if(!x||/\.\.\.$/.test(x))return'';if(/^aa\.?\s?vv/i.test(x))return'AA.VV.';const w=x.toLowerCase().split(/\s+/).map(z=>z.replace(/(^|['’-])(\p{L})/gu,(m,p,c)=>p+c.toUpperCase()));return w.length===2?w[1]+' '+w[0]:w.length===3&&/^(De|Di|Da|Le|La|Van|Von|Del|Della|Dal)$/.test(w[0])?w[2]+' '+w[0]+' '+w[1]:w.join(' ')}).filter(Boolean).join(' & ');

@@ -64,7 +64,7 @@ mark{background:light-dark(#ffe27a,#7a5f00);color:inherit;border-radius:3px;box-
 @media(max-width:899.9px){#uni{z-index:35;padding-top:14px}}
 
 /* mensole: bianco su bianco, tutte alla stessa distanza, con la sola ombra sotto */
-#sh{padding:10px var(--p) 0;--k:4.45px;--aria:26px}
+#sh{padding:10px var(--p) 0;--k:4.45px;--aria:16px}
 .mensola{position:relative;display:flex;align-items:flex-end;height:calc(var(--alt)*var(--k) + var(--aria) + var(--sh));padding:0 4px var(--sh)}
 .mensola::after{content:"";position:absolute;left:0;right:0;bottom:0;height:var(--sh);border-radius:1px;background:light-dark(#fff,#2c2c2f)}
 .mensola::before{content:"";position:absolute;left:0;right:0;top:100%;height:13px;pointer-events:none;background:linear-gradient(light-dark(#0000002b,#000000e0),light-dark(#00000012,#00000080) 35%,#0000);-webkit-mask:linear-gradient(90deg,#0000,#000 14px calc(100% - 14px),#0000);mask:linear-gradient(90deg,#0000,#000 14px calc(100% - 14px),#0000)}
@@ -197,7 +197,7 @@ input[type=search]{appearance:none;-webkit-appearance:none}
 #pz{flex:2 1 170px;min-height:50px;border:1.5px dashed var(--mut);border-radius:25px;display:grid;place-items:center;text-align:center;padding:8px 14px;font-size:15px;color:var(--mut);caret-color:transparent;-webkit-user-select:text;user-select:text}
 
 @media(min-width:900px){
-#app{--p:32px;--sh:6px}#sh{--k:6.5px;--aria:34px}#main{padding-bottom:80px}.hd{top:18px}
+#app{--p:32px;--sh:6px}#sh{--k:6.5px;--aria:24px}#main{padding-bottom:80px}.hd{top:18px}
 .hero{padding-top:112px;grid-template-columns:1fr 1fr;align-items:end;gap:40px}.hero h1{font-size:76px}.hero h1.lun{font-size:56px}.hero p{font-size:19px}
 #fil{display:grid;gap:12px;padding:20px var(--p) 0}#fil div{flex-wrap:nowrap}#fil h2{width:92px;flex:none;line-height:40px}
 .mensola{padding:0 8px var(--sh)}
