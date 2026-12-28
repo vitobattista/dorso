@@ -196,7 +196,7 @@ const conta=()=>{const e=$('#cnt');if(!e)return;const T=S.rac||S.tes||'Libreria'
   if(S.q.trim()||Object.keys(CRI).some(k=>S[k])){const x=S.tes?serie(S.tes):'';e.innerHTML=`${x?E(x):list.length?quanti(list)+'.':'Nessun titolo.'} <button data-a="reset">Mostra tutti</button>`}
   else e.textContent=quanti(all())+'.'};
 /* il menu scende e spinge giù tutto il resto della stessa altezza */
-const menu=o=>{const m=$('#men');if(o)m.innerHTML=[['libreria','Libreria'],['scansiona','Aggiungi'],['raccolte','Raccolte'],['categorie','Categorie'],['posizioni','Posizioni'],['csv','File CSV']].map(([v,t])=>`<button data-v="${v}" ${S.v===v?'aria-current="page"':''}>${t}</button>`).join('')+(SY.token?'<button class="sm" data-a="esci">Esci</button>':'');
+const menu=o=>{const m=$('#men');if(o)m.innerHTML=[['libreria','Libreria'],['scansiona','Aggiungi'],['raccolte','Raccolte'],['categorie','Categorie'],['posizioni','Posizioni'],...(web&&incompleti().length?[['completa','Completa i dati']]:[]),['csv','File CSV']].map(([v,t])=>`<button data-v="${v}" ${S.v===v?'aria-current="page"':''}>${t}</button>`).join('')+(SY.token?'<button class="sm" data-a="esci">Esci</button>':'');
   m.classList.toggle('open',o);m.inert=!o;$('#app').style.setProperty('--giu',o?m.offsetHeight+'px':'0px');$('#main').inert=o||!!S.sel;$('#bar').inert=o;$('#pan').inert=o||!S.sel;$('#uni').inert=o||!U.on;const b=$('#mb');b.textContent=o?'Chiudi':'Menu';b.setAttribute('aria-expanded',o)};
 /* ricerca nei cataloghi: H.l sono i risultati, H.p la pagina */
 let H={q:'',l:[],p:0,more:false,run:0,n:0};
@@ -268,21 +268,75 @@ posizioni(){const P=posti(),z=all().filter(b=>!b.posizione).length,li=(v,t,n)=>`
   return`<div class="page"><h1 class="big-t">Posizioni</h1><p class="mut">Scrivi un numero su ogni scatola e indicalo mentre aggiungi i libri. Quando monterai gli scaffali, sposti tutta la scatola in una volta.</p>
   <div class="lst">${P.map(([v,n])=>li(v,v,n)).join('')}${z?li('-','Senza posizione',z):''}${books.size?'':'<p style="padding:18px">Le posizioni compaiono con il primo libro.</p>'}</div>
   <button class="btn" data-v="scansiona">${ic('scan')}Riempi una scatola</button></div>`},
+completa(){const l=incompleti(),st=CO.st==='fine'&&!l.some(b=>CO.ris.has(b.id))?'':CO.st;if(!l.length)return`<div class="page"><h1 class="big-t">Completa i dati</h1><p class="mut">Non manca niente: ogni libro ha editore, anno, pagine e altezza.</p></div>`;
+  const riga=(b,d)=>`<div class="li" data-co="${b.id}">${mcv(b)}<div><b>${E(b.titolo)}</b><small>${d}</small></div><small class="es"></small></div>`,T=`<h1 class="big-t">Completa i dati</h1>`;
+  if(st!=='fine')return`<div class="page">${T}<p class="mut">${qn(l.length,'libro ha','libri hanno')} dati mancanti. Li cerco nei cataloghi e prima di salvare decidi tu. Quello che hai scritto non cambia.</p>
+    ${st?`<div class="cop"><div class="row"><b id="cop" role="status">Cerco 1 di ${l.length}</b><button class="btn" data-a="cost">Ferma</button></div><i><u id="cob"></u></i></div>`:`<button class="btn p" data-a="coce">${ic('search')}Cerca nei cataloghi</button>`}
+    <div class="lst" id="col">${l.map(b=>riga(b,'Manca: '+elCampi(manca(b)))).join('')}</div></div>`;
+  const g=n=>l.filter(b=>{const x=CO.ris.get(b.id);return x&&(n===0?!x.length:n===1?x.length===1&&x.sicuro:x.length>1||x.length===1&&!x.sicuro)}),ko=l.filter(b=>CO.ris.get(b.id)?.ko).length,a=g(1),m=g(2),z=g(0),H=(t,n,p)=>`<div class="coh"><h2>${t}<small>${n}</small></h2>${p?`<p class="mut">${p}</p>`:''}</div>`;
+  return`<div class="page">${T}
+  ${a.length?H('Trovati',a.length,'Togli la spunta se qualcosa non torna.')+`<div class="lst">${a.map(b=>`<label class="li pick">${mcv(b)}<div><b>${E(b.titolo)}</b><small class="piu">${E(dice(nuovi(b,CO.ris.get(b.id)[0])))}</small></div><input type="checkbox" data-cos="${b.id}" ${CO.sel.get(b.id)===0?'checked':''}></label>`).join('')}</div>`:''}
+  ${m.length?H('Scegli la tua edizione',m.length,'Controlla anno e pagine sul libro. Se non c’è la tua, lascia vuoto.')+m.map(b=>`<div class="lst cod"><div class="li">${mcv(b)}<div><b>${E(b.titolo)}</b><small>${E([b.autore,b.editore].filter(Boolean).join(', '))}</small></div></div>${CO.ris.get(b.id).map((e,i)=>`<label class="li pick"><div><b>${E(edDi(e)[0])}</b><small>${E(edDi(e).slice(1).join(', '))}</small></div><input type="radio" name="co${b.id}" data-coe="${b.id}" value="${i}" ${CO.sel.get(b.id)===i?'checked':''}></label>`).join('')}</div>`).join(''):''}
+  ${z.length?H('Non trovati',z.length,'Scrivi tu quello che sai, il resto può restare vuoto.'+(ko?` Per ${qn(ko,'libro','libri')} il catalogo non ha risposto: riprova più tardi.`:''))+`<div class="lst">${z.map(b=>`<div class="li man">${mcv(b)}<div><b>${E(b.titolo)}</b><div class="mi">${manca(b).map(k=>`<label>${CK[k]}${k==='altezza_cm'?' cm':''}<input data-com="${b.id}" data-k="${k}" ${k==='editore'?'':'inputmode="decimal"'} value="${E(CO.man[b.id]?.[k]||'')}"></label>`).join('')}</div></div></div>`).join('')}</div>`:''}
+  <div class="cof"><button class="btn p" id="cogo" data-a="cofi" ${quantiCo()?'':'disabled'}>${quantiCo()?`Completa ${qn(quantiCo(),'libro','libri')}`:'Scegli almeno un libro'}</button><button class="btn" data-a="cost">Annulla</button></div></div>`},
 csv(){const l=all().sort(SORT.titolo[1]),v=l.slice(0,60),T=['titolo','numero','autore','editore','anno','categoria','stato','isbn'];return`<div class="page" style="max-width:none"><h1 class="big-t">libreria.csv</h1><p class="mut">${quanti(l)}, una riga per ciascuno. ${SY.token?`Il file è nella cartella Dorso del tuo Google Drive${/^https:\/\/drive\.google\.com\//.test(SY.file)?`: <a href="${E(SY.file)}" target="_blank" rel="noopener" style="color:inherit">aprilo</a>`:''}.`:''}</p>${SY.token?`<div id="sync">${syncBox()}</div>`:''}
   <div class="row" style="max-width:640px"><button class="btn p" data-a="export">Esporta CSV</button><button class="btn" data-a="import">Importa CSV</button><button class="btn" data-a="copy">Copia</button></div>${demo()}
   <div class="scroll" tabindex="0" aria-label="Anteprima del file"><table><thead><tr>${T.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${v.map(b=>`<tr>${T.map(c=>`<td>${E(b[c])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
   <p class="mut sm">${l.length>60?'Anteprima delle prime 60 righe. ':''}L'importazione riconosce anche le esportazioni di Libib e Goodreads. I libri già presenti vengono aggiornati, non duplicati.</p><claude-share></claude-share></div>`}};
+/* ---------- completare i dati ---------- */
+const CK={editore:'Editore',anno:'Anno',pagine:'Pagine',altezza_cm:'Altezza'},manca=b=>Object.keys(CK).filter(k=>!b[k]),incompleti=()=>all().filter(b=>!riv(b)&&manca(b).length).sort(SORT.titolo[1]);
+/* cerco un'edizione alla volta: prima per ISBN (SBN conosce i libri vecchi con il codice a 10 cifre), poi per titolo e autore.
+   sicuro=false quando l'edizione va scelta da chi ha il libro in mano. */
+const fisica=t=>({pagine:(/(\d+)\]?\s*p/.exec(t||'')||[])[1]||'',altezza_cm:(/(\d+)(?:\s*x\s*\d+)?\s*cm/.exec(t||'')||[])[1]||''});
+const schede=x=>x.map(sbnRec).filter(e=>e.id);
+const intera=async e=>{const y=await wait0(viaJson(`${SBN}full.json?bid=${e.id.replace(/\\/g,'%255C')}`),12000);return{...e,...fisica(y?.descrizioneFisica)}};
+const casa=t=>plain(t||'').split(' ').filter(w=>w.length>3&&!/^(edizioni|editore|editrice|editori|press|libri|books|publishers?|casa|verlag|studio|universit.*)$/.test(w));
+const stessa=(a,b)=>{const x=casa(a),y=casa(b);return x.some(w=>y.includes(w))};
+const trova=async b=>{let ko=false;const chiedi=async q=>{try{const d=await viaJson(`${SBN}search.json?${q}`);return d.briefRecords||[]}catch{ko=true;return[]}};
+  let l=[],x={},sicuro=true;const i=isbnOk(b.isbn);
+  if(i){const[sb,sh,ol]=await Promise.all([chiedi('isbn='+i).then(l=>l.length||!i10(i)?l:chiedi('isbn='+i10(i))),wait0(fromShop(i),12000),wait0(get(`${OL}/isbn/${i}.json`),9000)]);
+    l=schede(sb);const o=ol?edi(ol):{};for(const k in CK)x[k]=String(sh?.[k]||o[k]||'')}
+  const anno=b.anno||x.anno;
+  if(!l.length){const T=plain(b.titolo.split(/\.\s|:\s/)[0]).split(' ').slice(0,7).join(' '),a=plain(sur(b.autore)||'');
+    const c=T?(await chiedi(`any=${encodeURIComponent((T+' '+a).trim())}&type=0&start=0&rows=50`)).filter(z=>{const t=plain(z.titolo||'');return a?t.startsWith(T)&&(t+' '+plain(z.autorePrincipale||'')).split(' ').includes(a.split(' ').pop()):plain((z.titolo||'').split(/ [\/:;] ?|\. /)[0])===T}):[];
+    l=schede(c).filter(e=>e.stampa);const E1=b.editore||x.editore,v=e=>(anno&&e.anno===anno?2:0)+(E1&&stessa(e.editore,E1)?1:0);
+    const g=l.filter(e=>anno&&e.anno===anno&&(!E1||!e.editore||stessa(e.editore,E1)));if(g.length)l=g;else{sicuro=false;l=l.sort((p,q)=>v(q)-v(p)||(q.anno||0)-(p.anno||0));if(E1&&l.some(e=>stessa(e.editore,E1)))l=l.filter(e=>stessa(e.editore,E1))}
+  }else if(anno&&l.some(e=>e.anno===anno))l=l.filter(e=>e.anno===anno);
+  l=await Promise.all(l.slice(0,6).map(intera));
+  l=l.map(e=>{const o={fonte:'SBN'};for(const k in CK)o[k]=(sicuro||!x[k]?e[k]:'')||x[k]||e[k]||'';return o});
+  if(Object.values(x).some(Boolean)){if(!l.length){l=[x];sicuro=true}else if(!sicuro&&Object.keys(nuovi(b,x)).length)l.unshift(x)}
+  const m=new Map();for(const e of l){const n=nuovi(b,e);if(!Object.keys(n).length)continue;const k=sicuro?JSON.stringify(n):edDi(e).join('|');if(!m.has(k))m.set(k,e)}
+  l=[...m.values()];if(sicuro&&l.length>1){const piena=l.filter(e=>Object.keys(nuovi(b,e)).length===manca(b).length);if(piena.length)l=piena}
+  l.sicuro=sicuro;l.ko=ko&&!l.length;return l};
+const vd=(k,v)=>k==='altezza_cm'?v.replace('.',',')+' cm':k==='pagine'?v+' pagine':v,nuovi=(b,e)=>Object.fromEntries(manca(b).filter(k=>e[k]).map(k=>[k,e[k]])),dice=x=>Object.entries(x).map(([k,v])=>vd(k,v)).join(', '),edDi=e=>[[e.editore,e.anno].filter(Boolean).join(', '),e.pagine&&vd('pagine',e.pagine),e.altezza_cm&&vd('altezza_cm',e.altezza_cm)].filter(Boolean);
+let CO={st:'',ris:new Map(),sel:new Map(),man:{},ora:''};
+const elCampi=x=>x.map(k=>CK[k].toLowerCase()).join(', ').replace(/, ([^,]*)$/,' e $1');
+const mcv=b=>`<span class="mc" style="${vars(b)}">${cover(b)}</span>`;
+const quantiCo=()=>{let n=0;for(const b of incompleti()){const i=CO.sel.get(b.id),m=CO.man[b.id];if(i>=0||m&&Object.values(m).some(Boolean))n++}return n};
+const coGo=()=>{const e=$('#cogo');if(!e)return;const n=quantiCo();e.disabled=!n;e.textContent=n?`Completa ${qn(n,'libro','libri')}`:'Scegli almeno un libro'};
+const coCerca=async()=>{const l=incompleti();CO={st:'cerco',ris:new Map(),sel:new Map(),man:{},ora:''};render();
+  const giro=CO,coda=l.slice(),via1=async()=>{for(let b;b=coda.shift();){const r=await trova(b).catch(()=>Object.assign([],{ko:true}));if(CO!==giro||CO.st!=='cerco')return;CO.ris.set(b.id,r);CO.sel.set(b.id,r.length===1&&r.sicuro?0:-1);if(S.v==='completa')coLista()}};
+  await Promise.all([via1(),via1(),via1()]);if(CO!==giro||CO.st!=='cerco')return;CO.st='fine';if(S.v==='completa')render();else toast('Ricerca finita','Vedi',()=>go('completa'))};
+const coLista=()=>{const e=$('#col');if(!e)return;const l=incompleti(),n=CO.ris.size;$('#cop').textContent=`Cerco ${Math.min(n+1,l.length)} di ${l.length}`;$('#cob').style.width=n/l.length*100+'%';
+  l.forEach(b=>{const x=CO.ris.get(b.id),t=$(`[data-co="${b.id}"] .es`,e);if(x&&t)t.textContent=x.length>1?x.length+' edizioni':x.length?x.sicuro?'Trovato':'Da confermare':x.ko?'Nessuna risposta':'Non trovato'})};
+const coFine=()=>{const ch=[];for(const b of incompleti()){const i=CO.sel.get(b.id),e=i>=0?nuovi(b,CO.ris.get(b.id)[i]):{},m=Object.fromEntries(Object.entries(CO.man[b.id]||{}).filter(x=>x[1]));const x={...e,...m};if(Object.keys(x).length)ch.push([b,x])}
+  ch.forEach(([b,x])=>upd(books.get(b.id),x));CO={st:'',ris:new Map(),sel:new Map(),man:{},ora:''};render();$('#main').scrollTop=0;toast(`${qn(ch.length,'libro completato','libri completati')}`,'Annulla',()=>{ch.forEach(([b])=>put({...b}));render()})};
+const metti=(b,e)=>{const x=nuovi(b,e),v={...b};if(!Object.keys(x).length)return toast('Il catalogo non ha altri dati per questo libro');upd(b,x);render();toast('Aggiunto: '+dice(x),'Annulla',()=>{put(v);render()})};
+const compl=async(b,t)=>{t.disabled=true;t.innerHTML='<span class="spin"></span>Cerco nei cataloghi';const r=await trova(b).catch(()=>Object.assign([],{ko:true}));if(S.sel!==b.id)return;
+  if(!r.length){placeDetail();return toast(r.ko?'Il catalogo non risponde: riprova fra poco':'Nei cataloghi non c’è: tocca “Scrivi” accanto al dato')}
+  if(r.length===1&&r.sicuro)return metti(books.get(b.id),r[0]);
+  placeDetail();openSheet(`<div class="sheet"><div class="sh"><button data-a="cancel">Annulla</button><h2>Quale edizione hai?</h2><span></span></div><p class="mut">Riempio solo i dati mancanti: ${elCampi(manca(b))}. Se non c’è la tua, annulla.</p><div class="lst">${r.map((e,i)=>`<button class="li" data-ced="${i}"><div><b>${E(edDi(e)[0])}</b><small>${E(edDi(e).slice(1).join(', '))}</small></div></button>`).join('')}</div></div>`,'ced');$('#dlg')._r=r};
 const demo=()=>all().some(b=>b.esempio)?`<div class="note"><p>Stai vedendo una libreria di esempio, con dati indicativi.</p><button class="btn" data-a="wipe">Togli gli esempi</button></div>`:mem&&!SY.token?`<p class="mut sm">Modalità locale: i dati restano in questo browser.</p>`:'';
 /* ---------- scheda del libro, nel pannello che scende dall'alto ---------- */
 const azioni=b=>`<button class="btn" data-a="edit">Modifica</button>${web||sample?`<button class="btn" data-a="findcov">Cerca copertina</button>`:''}${web||assets?`<button class="btn" data-a="photo">Carica copertina</button>`:''}<button class="btn r" data-a="del">Rimuovi</button>`;
 const LING={it:'Italiano',en:'Inglese',fr:'Francese',de:'Tedesco',es:'Spagnolo'};
 const detail=b=>{const mob=!desk.matches,A=(d,l)=>`<button class="ar" data-a="${d}" aria-label="${l}">${ic(d==='prev'?'sx':'dx')}</button>`,H=mob?168:330,m=mob?148:300;let h=H,w=H*rapporto(b);if(w>m){h=m/rapporto(b);w=m}
-  const dl=[['Editore',b.editore],['Anno',b.anno],['Pagine',b.pagine],['Altezza',b.altezza_cm&&b.altezza_cm.replace('.',',')+' cm'],['Lingua',LING[b.lingua]||b.lingua],...(mob?[]:[['ISBN',b.isbn]])].filter(x=>x[1]);
+  const vu=riv(b)?[]:manca(b),dl=[['Editore',b.editore,'editore'],['Anno',b.anno,'anno'],['Pagine',b.pagine,'pagine'],['Altezza',b.altezza_cm&&b.altezza_cm.replace('.',',')+' cm','altezza_cm'],['Lingua',LING[b.lingua]||b.lingua],...(mob?[]:[['ISBN',b.isbn]])].filter(x=>x[1]||vu.includes(x[2]));
   return A('prev','Libro precedente')+`<div id="slot" class="${b.numero?'riv':''}" style="${vars(b)};width:${w.toFixed(1)}px;height:${h.toFixed(1)}px">${cover(b)}</div><div id="txt" class="det" data-id="${b.id}"><div class="hh"><h2 tabindex="-1" class="${b.titolo.length>38?'lun':''}">${E(nome(b))}</h2>${b.autore?`<p class="au">${E(b.autore)}</p>`:''}</div>
   <div class="tags"><label class="tag"><select id="dst" aria-label="Stato di lettura">${Object.entries(ST1).map(([k,l])=>`<option value="${k}" ${b.stato===k?'selected':''}>${l}</option>`).join('')}</select></label><label class="tag"><select id="dcat" aria-label="Categoria">${copts(b.categoria)}</select></label><button class="tag" data-a="pos">${ic('box')}${E(b.posizione||'Dove si trova?')}</button><button class="tag" data-a="racs">${racIn(b).length?E(racIn(b).length>2?racIn(b).slice(0,2).join(', ')+' +'+(racIn(b).length-2):racIn(b).join(', ')):ic('plus')+'Raccolta'}</button></div>
-  ${dl.length?`<dl>${dl.map(([a,c])=>`<div><dt>${a}</dt><dd>${E(c)}</dd></div>`).join('')}</dl>`:''}
-  ${mob?'':`<textarea id="dnote" rows="1" placeholder="Scrivi una nota" aria-label="Note">${E(b.note)}</textarea>`}
-  <div class="act">${A('prev','Libro precedente')}${mob?'<button class="btn w" data-a="altro">Note e modifiche</button>':azioni(b)}${A('next','Libro successivo')}</div></div>`+A('next','Libro successivo')};
+  ${dl.length?`<dl>${dl.map(([a,c,k])=>c?`<div><dt>${a}</dt><dd>${E(c)}</dd></div>`:`<div class="vu"><dt>${a}</dt><dd><button data-vu="${k}" aria-label="Scrivi: ${a.toLowerCase()}">Scrivi</button></dd></div>`).join('')}</dl>`:''}${web&&vu.length?`<button class="tag cd" data-a="compl">${ic('search')}Cerca ${vu.length===1?'il dato mancante':`i ${vu.length} dati mancanti`}</button>`:''}
+  <textarea id="dnote" rows="1" placeholder="Scrivi una nota" aria-label="Note">${E(b.note)}</textarea>
+  <div class="act">${A('prev','Libro precedente')}${mob?`<button class="btn w" data-a="edit">Modifica</button><button class="ar" data-a="altro" aria-label="Altro: copertina, rimuovi">${ic('piu')}</button>`:azioni(b)}${A('next','Libro successivo')}</div></div>`+A('next','Libro successivo')};
 const copts=c=>{const s=[...new Set([...BASE,...cats().map(x=>x[0])])].filter(x=>x!==NOCAT).sort((a,b)=>a.localeCompare(b,'it'));if(c&&!s.includes(c))s.push(c);return`<option value="">${NOCAT}</option>${s.map(x=>`<option ${x===c?'selected':''}>${E(x)}</option>`).join('')}<option value="+">Nuova categoria…</option>`};
 
 /* ---------- mensole ---------- */
@@ -309,12 +363,12 @@ const stendi=()=>{const sh=$('#sh');if(!sh)return;list=view();const giu='';
 /* ---------- la scheda scende dall'alto e spinge giù tutto il resto della sua altezza ---------- */
 const box=e=>{const r=e.getBoundingClientRect(),w=$('#app').getBoundingClientRect();return{x:r.left-w.left,y:r.top-w.top,w:r.width,h:r.height}};
 const bk=id=>$(`#sh .bk[data-b="${CSS.escape(id)}"]`);
-const spinta=()=>$('#app').style.setProperty('--sch',S.sel?$('#pan').offsetHeight+'px':'0px');
+const spinta=()=>{const P=$('#pan');P.classList.toggle('lungo',P.scrollHeight>P.clientHeight+2);$('#app').style.setProperty('--sch',S.sel?P.offsetHeight+'px':'0px')};
 new ResizeObserver(spinta).observe($('#pan'));
 const riempi=b=>{$('#pan').style.setProperty('--t',b.colore);$('#in').innerHTML=detail(b)};
 const aperta=o=>{const P=$('#pan');P.classList.toggle('open',o);P.inert=!o;$('#main').inert=o;$('#bar').classList.toggle('dn',o);spinta()};
 const apriLibro=id=>{const b=books.get(id);if(!b||id===S.sel)return;const old=S.sel;S.sel=id;if(S.fil){S.fil='';tools()}
-  riempi(b);if(old&&!calmo.matches)$('#slot').animate([{opacity:0},{opacity:1}],{duration:260,easing:'ease-out'});aperta(true);$('#txt h2').focus({preventScroll:true})};
+  riempi(b);$('#pan').scrollTop=0;if(old&&!calmo.matches)$('#slot').animate([{opacity:0},{opacity:1}],{duration:260,easing:'ease-out'});aperta(true);$('#txt h2').focus({preventScroll:true})};
 const chiudi=()=>{const id=S.sel;if(!id)return;S.sel='';aperta(false);bk(id)?.focus({preventScroll:true})};
 /* chiusura quando sotto cambia tutto */
 const subito=()=>{S.sel='';aperta(false)};
@@ -324,7 +378,7 @@ const mostra=id=>{pulisci();go('libreria');const e=bk(id);if(e){const M=$('#main
 
 let shown='';
 const render=()=>{if(!ready)return;SY.redo=false;const M=$('#main'),top=M.scrollTop,k=S.v;if(S.v!=='scansiona')stopCam();if(S.sel&&!books.has(S.sel))subito();
-  M.innerHTML=V[S.v]();if(S.v==='libreria'&&books.size){stendi();conta()}tools();M.scrollTop=k===shown?top:0;shown=k;placeDetail()};
+  M.innerHTML=V[S.v]();if(S.v==='libreria'&&books.size){stendi();conta()}tools();M.scrollTop=k===shown?top:0;shown=k;if(S.v==='completa'&&CO.st==='cerco')coLista();placeDetail()};
 const placeDetail=()=>{const b=books.get(S.sel);if(!b||!$('#pan').classList.contains('open'))return;riempi(b)};
 
 /* ---------- raccolte: scelta dei libri e scelta dalla scheda ---------- */
@@ -433,7 +487,7 @@ const sbnRec=x=>{const[t,resp='']=x.titolo.replace(/[*\u0080-\u009f]/g,'').split
   return{id:x.codiceIdentificativo||'',titolo:t.replace(/\s+:\s+/g,'. ').replace(/\s*=.*$/,'').trim(),autore:a,editore:(e?e[1]:'').replace(/[\[\]]/g,'').replace(/^(A\.|G\.) (?=Mondadori|Einaudi)/,''),anno:y,isbn:isbnOk(x.isbn),stampa:/stampa/i.test(x.tipo||'')&&x.livello==='Monografia'}};
 const DEWEY=[[/^741\.5/,'Fumetti'],[/^(686|655)/,'Tipografia'],[/^741\.6/,'Grafica'],[/^(745|749)/,'Design'],[/^77/,'Fotografia'],[/^7[12]/,'Architettura'],[/^701\.85|^752/,'Colore'],[/^7/,'Arte'],[/^641/,'Cucina'],[/^00[4-6]/,'Informatica'],[/^65[89]/,'Branding'],[/^37/,'Didattica'],[/^8\d[1]/,'Poesia'],[/^8\d3|^8[5-9]3/,'Narrativa'],[/^91/,'Viaggi'],[/^9/,'Storia'],[/^[56]/,'Scienza'],[/^\d/,'Saggistica']];
 const SHOP=[[/FUMETTI/,'Fumetti'],[/FOTOGRAFIA$/,'Fotografia'],[/GRAFICA/,'Grafica'],[/ARCHITETTURA$|URBANISTICA/,'Architettura'],[/DESIGN/,'Design'],[/ARTE|PITTURA/,'Arte'],[/POESIA/,'Poesia'],[/NARRATIVA/,'Narrativa'],[/BAMBINI|RAGAZZI/,'Ragazzi'],[/CUCINA/,'Cucina'],[/INFORMATICA/,'Informatica'],[/MARKETING|PUBBLICIT/,'Branding'],[/VIAGGI/,'Viaggi'],[/STORIA/,'Storia'],[/SCIENZA E TECNICA|BIOLOGIA|ASTRONOMIA|MEDICINA/,'Scienza'],[/FILOSOFIA|SAGGISTICA|UMANE|LETTERATURA|ECONOMIA|DIRITTO|RELIGIONE/,'Saggistica']];
-const fromSBN=async i=>{const d=await viaJson(`${SBN}search.json?isbn=${i}`),x=(d.briefRecords||[]).map(sbnRec);if(!x.length)return null;
+const fromSBN=async i=>{let d=await viaJson(`${SBN}search.json?isbn=${i}`);if(!d.briefRecords?.length&&i10(i))d=await viaJson(`${SBN}search.json?isbn=${i10(i)}`);const x=(d.briefRecords||[]).map(sbnRec);if(!x.length)return null;
   const b=x[0],f=n=>(d.facetRecords||[]).find(z=>z.facetName===n)?.facetValues||[],lg=f('lingua').map(z=>LN[z[1]]).filter(Boolean);
   const o={...b,lingua:lg.includes(langOf(i))?langOf(i):lg[0]||'',soggetti:f('soggettof').map(z=>z[0]).join(' ')};
   const y=await wait0(viaJson(`${SBN}full.json?bid=${b.id.replace(/\\/g,'%255C')}`),6000);
@@ -568,6 +622,8 @@ document.addEventListener('click',async e=>{if(e.target.type==='file')return;if(
   if(d.b){saveNote();return S.v==='libreria'&&!U.on?select(d.b):mostra(d.b)}
   if('hit'in d)return pickHit(+d.hit,t);
   if('ap'in d){U.ap=U.ap===d.ap?'':d.ap;return uniRis()}
+  if(d.ced&&cur()){const e=$('#dlg')._r[+d.ced];$('#dlg').close();return metti(cur(),e)}
+  if(d.vu&&cur()){const k=d.vu,p=t.closest('dd');p.innerHTML=`<input id="vui" data-vui="${k}" ${k==='editore'?'':'inputmode="decimal"'} aria-label="${CK[k]}" placeholder="${{altezza_cm:'cm',anno:'2004',pagine:'n.',editore:'Nome'}[k]}">`;return $('#vui').focus()}
   if(d.sg){saveNote();S.q='';S[d.sg]=d.k;return go('libreria')}
   if(d.tk){saveNote();subito();S[d.tk]='';return render()}
   if(d.rvt){RV.t=$('#rvt').value=d.rvt;const o=all().find(b=>riv(b)&&b.titolo===d.rvt);if(o?.editore&&!RV.e)RV.e=$('#rve').value=o.editore;rvVedi();return $('#rvn').focus()}
@@ -601,8 +657,12 @@ document.addEventListener('click',async e=>{if(e.target.type==='file')return;if(
     case'racdel':racElimina();break;
     case'racs':saveNote();racLibro(books.get(b.id));break;
     case'qui':pickPos('Dove li metti',QUI||'Scatola 1',v=>{setQui(v);render()});break;
-    case'altro':openSheet(`<div class="sheet det" data-id="${b.id}"><div class="sh"><span></span><h2>${E(nome(b))}</h2><button data-a="cancel">Fine</button></div><textarea id="dnote" placeholder="Scrivi una nota" aria-label="Note">${E(b.note)}</textarea><div class="row">${azioni(b)}</div></div>`,'altro');break;
+    case'altro':saveNote();openSheet(`<div class="sheet det" data-id="${b.id}"><div class="sh"><span></span><h2>${E(nome(b))}</h2><button data-a="cancel">Fine</button></div><div class="row">${azioni(b).replace(/^<button.*?<\/button>/,'')}</div></div>`,'altro');break;
     case'cancel':$('#dlg').close();break;
+    case'compl':saveNote();compl(b,t);break;
+    case'coce':coCerca();break;
+    case'cost':CO.st=CO.st==='cerco'&&CO.ris.size?'fine':'';render();break;
+    case'cofi':coFine();break;
     case'edit':saveNote();editor(cur(),false);break;
     case'photo':$('#fcov').dataset.d='';$('#fcov').click();break;
     case'dphoto':$('#fcov').dataset.d='1';$('#fcov').click();break;
@@ -621,13 +681,17 @@ document.addEventListener('click',async e=>{if(e.target.type==='file')return;if(
     case'esci':{const n=daSalvare();if(!n)esci();else openSheet(`<div class="sheet"><div class="sh"><button data-a="cancel">Annulla</button><h2>Uscire?</h2><span></span></div><p>${n===1?'Una modifica non è ancora arrivata':n+' modifiche non sono ancora arrivate'} su Google Drive. Se esci ora si perde.</p><button class="btn r" data-a="escisi">Esci lo stesso</button></div>`,'esci');break}
     case'escisi':$('#dlg').close();esci();break}});
 document.addEventListener('load',e=>{const t=e.target;if(t.dataset?.cov&&t.naturalWidth>30)misura(t.dataset.cov,t.naturalWidth/t.naturalHeight);if(t.tagName==='IMG'&&'th'in t.dataset&&t.naturalWidth<20)t.remove()},true);
-document.addEventListener('input',e=>{const t=e.target;
+document.addEventListener('focusout',e=>{const t=e.target,k=t.dataset?.vui,b=cur();if(!k||t._f)return;t._f=1;const v=!t._no&&numera(k,t.value);if(b&&v)upd(b,{[k]:v});if(b)setTimeout(()=>{if(S.sel===b.id)render()},120)});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.com){(CO.man[t.dataset.com]??={})[t.dataset.k]=numera(t.dataset.k,t.value);return coGo()}
   if(t.id==='q'){U.q=t.value;U.ap='';msg('');uniCerca();uniRis()}
   if(t.id==='rvt'||t.id==='rvn'||t.id==='rva'||t.id==='rve'){RV[t.id[2]]=t.value;rvVedi()}
   if(t.id==='rcq'){RC.q=t.value;$('#rcl').innerHTML=racRighe()}
   if(t.id==='pkx'){PK.x=t.value;$('#pkv').textContent=scriviPos(PK)||'Nessuna posizione'}
   if(t.form?.id==='fed'&&draft&&t.type!=='date'){if(t.name!=='categoria')draft[t.name]=t.value;redraw()}});
+const numera=(k,v)=>{v=v.trim();if(k==='altezza_cm'){v=v.replace(',','.').replace(/[^\d.]/g,'');return +v>0&&+v<100?String(+v):''}if(k==='pagine')return(v.match(/\d+/)||[''])[0];if(k==='anno')return(v.match(/\b\d{4}\b/)||[''])[0];return v};
 document.addEventListener('change',async e=>{const t=e.target;
+  if(t.dataset.cos){CO.sel.set(t.dataset.cos,t.checked?0:-1);return coGo()}
+  if(t.dataset.coe){CO.sel.set(t.dataset.coe,+t.value);return coGo()}
   if(t.dataset.rcb){t.checked?RC.sel.add(t.dataset.rcb):RC.sel.delete(t.dataset.rcb);return racConta()}
   if(t.id==='dst'){saveNote();upd(cur(),{stato:t.value});render()}
   if(t.id==='dcat'){saveNote();const b=cur(),set=v=>{upd(b,{categoria:v,categoria_origine:v?'manuale':'auto'});render()};t.value==='+'?askText('Nuova categoria','',set):set(t.value);if(t.value==='+')t.value=b.categoria}
@@ -649,6 +713,7 @@ document.addEventListener('submit',e=>{e.preventDefault();
     if(isNew){session.unshift(n.id);render();uniRis();toast(`Aggiunto a ${catOf(n)}`,'Vedi',()=>mostra(n.id))}else render();draft=null}});
 $('#dlg').addEventListener('close',()=>{saveNote();if(SY.redo)setTimeout(()=>{if(SY.redo&&!occupato())render()},50);document.body.append($('#toast'));});
 document.addEventListener('keydown',e=>{if($('#dlg').open)return;const w=e.target.matches?.('input,textarea,select');
+  if(e.target.dataset?.vui&&(e.key==='Enter'||e.key==='Escape')){e.preventDefault();if(e.key==='Escape')e.target._no=1;return e.target.blur()}
   if(e.key==='Escape'){if($('#men').classList.contains('open'))menu(false);else if(U.on)chiudiUni();else if(S.sel)chiudi();else if(S.fil){S.fil=false;tools()}}
   if(S.sel&&!w){if(e.key==='ArrowRight')passo(1);if(e.key==='ArrowLeft')passo(-1)}
   if(e.key==='Enter'&&e.target.matches('label.btn'))$('input',e.target).click()});
@@ -676,7 +741,7 @@ const leggiFile=t=>{const l=t.trim()?fromCsv(t):[];if(l===null)throw Error('Il f
   l.forEach((b,i)=>{if(senzaId.has(b)||m.has(b.id)){nuovi=true;b.id='r'+hash(b.isbn+'|'+b.titolo+'|'+b.autore).toString(36)+'-'+i}m.set(b.id,b)});return{m,nuovi}};
 const stato=(st,msg='')=>{SY.st=st;SY.msg=msg;const e=$('#sync');if(e)e.innerHTML=syncBox()};
 const queue=(ms=1500)=>{if(!SY.token)return;clearTimeout(SY.t);SY.t=setTimeout(sync,ms);if(SY.st!=='stop')stato('busy')};
-const occupato=()=>/^dnote$/.test(document.activeElement?.id||'')||$('#dlg').open||stream||busy;
+const occupato=()=>/^(dnote|vui)$/.test(document.activeElement?.id||'')||!!document.activeElement?.dataset?.com||$('#dlg').open||stream||busy;
 const sync=async()=>{if(!SY.token)return;if(SY.run){SY.again=true;return}clearTimeout(SY.t);SY.t=0;if(SY.hold)return;SY.run=true;stato('busy');
   try{let c=await ponte('leggiCsv');
     for(let giro=0;;giro++){if(!SY.token)return;const{m:rem,nuovi}=leggiFile(c.csv),nb=Object.keys(SY.base).length,spariti=Object.keys(SY.base).filter(id=>!rem.has(id)&&books.has(id)).length;
