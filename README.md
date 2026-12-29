@@ -21,6 +21,7 @@ Web app per la mia libreria di casa: i libri fisici su mensole bianche, di coper
 - **Mensole:** copertine in proporzione all'altezza reale e al formato dell'immagine. Toccando un libro si apre la sua scheda. I tasti Filtra e Ordina sono separati; copertine, dorsi o elenco si scelgono in Ordina.
 - **Dorsi:** un solo colore, preso dalla copertina, e il solo titolo nel carattere dell'interfaccia (SF).
 - **Completa i dati:** editore, anno, pagine e altezza mancanti. Da Menu → Completa i dati per tutta la libreria, o dalla scheda per un libro solo. Cerca in SBN per ISBN (anche a 10 cifre) e poi per titolo e autore; riempie solo i campi vuoti e propone le edizioni quando non è sicuro.
+- **Elenco:** titolo e una riga di dati, con un campo che filtra a ogni lettera su tutti i dati del libro. In questa vista "Cerca" diventa "Aggiungi".
 - **Raccolte:** gruppi di libri con un nome, da Menu → Raccolte o dalla scheda del libro. Un libro può stare in più raccolte; una raccolta esiste finché contiene almeno un libro.
 - **Posizioni:** `Scatola 4` oppure `Scaffale A, mensola 2, sinistra`, con le mensole contate dall'alto. In Aggiungi si indica una volta la scatola che si sta riempiendo e vale per tutti i libri che seguono, anche per quelli già in libreria quando si riscansionano. In Menu → Posizioni si sposta tutto il contenuto di una scatola in un colpo.
 
